@@ -1,4 +1,5 @@
 import {v2 as cloudinay} from 'cloudinary'
+import "dotenv/config"
 
 const connectCloudinary= async()=>{
     

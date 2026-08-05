@@ -37,7 +37,7 @@ const doctorSchema=new mongoose.Schema({
     },
     available:{
         type:Boolean,
-        required:true
+        default:true
     },
     fee:{
         type:Number,
@@ -63,3 +63,5 @@ const doctorSchema=new mongoose.Schema({
 // minimize : false karne se emptye object as a default hum rakh sakte hai
 
 const doctorModel=mongoose.models.doctor || mongoose.model('doctor',doctorSchema)
+
+export default doctorModel

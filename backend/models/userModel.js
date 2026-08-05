@@ -38,7 +38,7 @@ const userSchema=new mongoose.Schema({
     },
     phone:{
         type:String,
-        default:'00000000'
+        default:'000000000'
 
     }
     
@@ -46,3 +46,5 @@ const userSchema=new mongoose.Schema({
 })
 
 const userModel=mongoose.models.user || mongoose.model('user',userSchema)
+
+export default userModel
