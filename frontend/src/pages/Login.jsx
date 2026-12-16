@@ -109,12 +109,13 @@ const Login = () => {
         data = await login({ email: form.email.trim(), password: form.password })
       }
 
-      if (data.user.role === 'doctor') {
-        setNotice(data.doctor?.verification?.status === 'pending'
-          ? 'Your doctor profile is pending admin verification. You can continue to the home page while it is reviewed.'
-          : 'Welcome back, doctor.')
+      if (data.user.role === 'doctor' && data.doctor?.verification?.status !== 'approved') {
+        setNotice('Your doctor profile is pending admin verification. You can continue to the home page while it is reviewed.')
       } else {
-        navigate(location.state?.from || '/my-appointments', { replace: true })
+        navigate(
+          location.state?.from || (data.user.role === 'doctor' ? '/doctor-dashboard' : '/my-appointments'),
+          { replace: true }
+        )
       }
     } catch (error) {
       const fieldErrors = {}

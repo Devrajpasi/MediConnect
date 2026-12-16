@@ -63,6 +63,47 @@ export const validateLogin = (payload = {}) => {
   return errors
 }
 
+export const validateDoctorProfileUpdate = (payload = {}) => {
+  const errors = []
+
+  if (payload.name !== undefined && !hasText(payload.name, 2, 100)) {
+    errors.push({ field: 'name', message: 'Name must be 2-100 characters' })
+  }
+  if (payload.speciality !== undefined && !SPECIALITIES.includes(payload.speciality)) {
+    errors.push({ field: 'speciality', message: 'Choose a valid speciality' })
+  }
+  if (payload.degree !== undefined && !hasText(payload.degree, 2, 100)) {
+    errors.push({ field: 'degree', message: 'Enter your qualification' })
+  }
+  if (payload.experience !== undefined && !hasText(payload.experience, 1, 50)) {
+    errors.push({ field: 'experience', message: 'Enter your experience' })
+  }
+  if (payload.about !== undefined && !hasText(payload.about, 10, 1000)) {
+    errors.push({ field: 'about', message: 'Bio must be 10-1000 characters' })
+  }
+  if (payload.fee !== undefined) {
+    const fee = Number(payload.fee)
+    if (!Number.isFinite(fee) || fee <= 0) {
+      errors.push({ field: 'fee', message: 'Consultation fee must be greater than zero' })
+    }
+  }
+  if (payload.address !== undefined) {
+    if (!payload.address || typeof payload.address !== 'object' || Array.isArray(payload.address)) {
+      errors.push({ field: 'address', message: 'Address must be an object' })
+    } else if (!hasText(payload.address.line1, 3, 200)) {
+      errors.push({ field: 'address', message: 'Enter a valid practice address' })
+    } else {
+      Object.entries(payload.address).forEach(([field, value]) => {
+        if (String(value ?? '').length > 200) {
+          errors.push({ field: `address.${field}`, message: 'Address fields must be under 200 characters' })
+        }
+      })
+    }
+  }
+
+  return errors
+}
+
 export const validateBooking = (payload = {}) => {
   const errors = []
 

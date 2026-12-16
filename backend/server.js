@@ -9,6 +9,7 @@ import authRouter from './routes/authRoutes.js'
 import doctorRouter from './routes/doctorroute.js'
 import userRouter from './routes/userRoutes.js'
 import appointmentRouter from './routes/appointmentRoutes.js'
+import doctorDashboardRouter from './routes/doctorDashboardRoutes.js'
 import adminRouter from './routes/adminroute.js'
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js'
 
@@ -35,6 +36,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/doctors', doctorRouter)
 app.use('/api/users', userRouter)
 app.use('/api/appointments', appointmentRouter)
+app.use('/api/doctor-dashboard', doctorDashboardRouter)
 app.use('/api/admin', adminRouter)
 
 app.use(notFound)

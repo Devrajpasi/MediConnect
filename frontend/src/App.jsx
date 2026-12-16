@@ -7,6 +7,7 @@ import Contact from './pages/Contact'
 import MyProfile from './pages/MyProfile'
 import MyAppointments from './pages/MyAppointments'
 import Appointment from './pages/Appointment'
+import DoctorDashboard from './pages/DoctorDashboard'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -33,6 +34,10 @@ const App = () => {
         <Route
           path='/appointment/:docId'
           element={<ProtectedRoute allowedRoles={['patient']}><Appointment /></ProtectedRoute>}
+        />
+        <Route
+          path='/doctor-dashboard'
+          element={<ProtectedRoute allowedRoles={['doctor']}><DoctorDashboard /></ProtectedRoute>}
         />
         <Route path='*' element={<Home />} />
       </Routes>

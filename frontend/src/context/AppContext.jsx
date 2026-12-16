@@ -155,6 +155,54 @@ const AppContextProvider = (props) => {
     apiRequest(`/api/appointments/${encodeURIComponent(id)}/cancel`, { method: 'PATCH', token })
   , [token])
 
+  const persistDoctor = useCallback((doctor) => {
+    setDoctorProfile(doctor || null)
+    if (doctor) localStorage.setItem('doctor', JSON.stringify(doctor))
+    else localStorage.removeItem('doctor')
+  }, [])
+
+  const getDoctorDashboard = useCallback(() =>
+    apiRequest('/api/doctor-dashboard/me', { token })
+  , [token])
+
+  const updateDoctorProfile = useCallback(async (payload) => {
+    const data = await apiRequest('/api/doctor-dashboard/me', { method: 'PATCH', body: payload, token })
+    setUser(data.user)
+    localStorage.setItem('user', JSON.stringify(data.user))
+    persistDoctor(data.doctor)
+    return data
+  }, [token, persistDoctor])
+
+  const updateDoctorAvailability = useCallback(async (available) => {
+    const data = await apiRequest('/api/doctor-dashboard/availability', {
+      method: 'PATCH',
+      body: { available },
+      token
+    })
+    setDoctorProfile((previous) => {
+      const updated = previous ? { ...previous, available: data.available } : previous
+      if (updated) localStorage.setItem('doctor', JSON.stringify(updated))
+      return updated
+    })
+    return data
+  }, [token])
+
+  const getDoctorAppointments = useCallback(() =>
+    apiRequest('/api/doctor-dashboard/appointments', { token })
+  , [token])
+
+  const getDoctorStats = useCallback(() =>
+    apiRequest('/api/doctor-dashboard/stats', { token })
+  , [token])
+
+  const updateDoctorAppointmentStatus = useCallback((id, status) =>
+    apiRequest(`/api/doctor-dashboard/appointments/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: { status },
+      token
+    })
+  , [token])
+
   const value = useMemo(() => ({
     currencySymbol,
     token,
@@ -172,8 +220,14 @@ const AppContextProvider = (props) => {
     bookAppointment,
     getMyAppointments,
     cancelAppointment,
+    getDoctorDashboard,
+    updateDoctorProfile,
+    updateDoctorAvailability,
+    getDoctorAppointments,
+    getDoctorStats,
+    updateDoctorAppointmentStatus,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment])
+  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus])
 
   return (
     <AppContext.Provider value={value}>

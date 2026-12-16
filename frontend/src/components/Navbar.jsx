@@ -96,6 +96,9 @@ const Navbar = () => {
                       <button type='button' className='text-left hover:text-black' onClick={() => go('/my-appointments')}>My Appointments</button>
                     </>
                   )}
+                  {user.role === 'doctor' && (
+                    <button type='button' className='text-left hover:text-black' onClick={() => go('/doctor-dashboard')}>Doctor Dashboard</button>
+                  )}
                   <button type='button' className='text-left hover:text-black disabled:opacity-50' onClick={handleLogout} disabled={loggingOut}>
                     {loggingOut ? 'Logging out...' : 'Logout'}
                   </button>
@@ -145,6 +148,9 @@ const Navbar = () => {
                 <button type='button' className='rounded px-4 py-2 text-left' onClick={() => go('/my-profile')}>My Profile</button>
                 <button type='button' className='rounded px-4 py-2 text-left' onClick={() => go('/my-appointments')}>My Appointments</button>
               </>
+            )}
+            {token && user?.role === 'doctor' && (
+              <button type='button' className='rounded px-4 py-2 text-left' onClick={() => go('/doctor-dashboard')}>Doctor Dashboard</button>
             )}
             {token && user && (
               <button type='button' className='rounded px-4 py-2 text-left' onClick={handleLogout} disabled={loggingOut}>
