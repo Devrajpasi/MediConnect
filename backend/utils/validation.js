@@ -63,6 +63,19 @@ export const validateLogin = (payload = {}) => {
   return errors
 }
 
+export const validateVerificationReview = (payload = {}) => {
+  const errors = []
+
+  if (!['approved', 'rejected'].includes(payload.status)) {
+    errors.push({ field: 'status', message: 'Choose approved or rejected' })
+  }
+  if (payload.notes !== undefined && String(payload.notes).length > 500) {
+    errors.push({ field: 'notes', message: 'Review notes must be under 500 characters' })
+  }
+
+  return errors
+}
+
 export const validateDoctorProfileUpdate = (payload = {}) => {
   const errors = []
 

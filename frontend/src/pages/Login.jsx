@@ -112,10 +112,12 @@ const Login = () => {
       if (data.user.role === 'doctor' && data.doctor?.verification?.status !== 'approved') {
         setNotice('Your doctor profile is pending admin verification. You can continue to the home page while it is reviewed.')
       } else {
-        navigate(
-          location.state?.from || (data.user.role === 'doctor' ? '/doctor-dashboard' : '/my-appointments'),
-          { replace: true }
-        )
+        const defaultTarget = data.user.role === 'admin'
+          ? '/admin-dashboard'
+          : data.user.role === 'doctor'
+            ? '/doctor-dashboard'
+            : '/my-appointments'
+        navigate(location.state?.from || defaultTarget, { replace: true })
       }
     } catch (error) {
       const fieldErrors = {}

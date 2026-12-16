@@ -33,6 +33,15 @@ export const apiRequest = async (path, { method = 'GET', body, token, headers = 
   return data
 }
 
+const queryString = (params = {}) => {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') query.set(key, String(value))
+  })
+  const suffix = query.toString()
+  return suffix ? `?${suffix}` : ''
+}
+
 export const AppContext = createContext()
 
 const readStored = (key, fallback = null) => {
@@ -203,6 +212,38 @@ const AppContextProvider = (props) => {
     })
   , [token])
 
+  const getAdminOverview = useCallback(() =>
+    apiRequest('/api/admin/overview', { token })
+  , [token])
+
+  const getAdminDoctors = useCallback((params = {}) =>
+    apiRequest(`/api/admin/doctors${queryString(params)}`, { token })
+  , [token])
+
+  const reviewAdminDoctor = useCallback((id, payload) =>
+    apiRequest(`/api/admin/doctors/${encodeURIComponent(id)}/verification`, {
+      method: 'PATCH',
+      body: payload,
+      token
+    })
+  , [token])
+
+  const getAdminUsers = useCallback((params = {}) =>
+    apiRequest(`/api/admin/users${queryString(params)}`, { token })
+  , [token])
+
+  const setAdminUserActive = useCallback((id, isActive) =>
+    apiRequest(`/api/admin/users/${encodeURIComponent(id)}/active`, {
+      method: 'PATCH',
+      body: { isActive },
+      token
+    })
+  , [token])
+
+  const getAdminAppointments = useCallback((params = {}) =>
+    apiRequest(`/api/admin/appointments${queryString(params)}`, { token })
+  , [token])
+
   const value = useMemo(() => ({
     currencySymbol,
     token,
@@ -226,8 +267,14 @@ const AppContextProvider = (props) => {
     getDoctorAppointments,
     getDoctorStats,
     updateDoctorAppointmentStatus,
+    getAdminOverview,
+    getAdminDoctors,
+    reviewAdminDoctor,
+    getAdminUsers,
+    setAdminUserActive,
+    getAdminAppointments,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus])
+  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus, getAdminOverview, getAdminDoctors, reviewAdminDoctor, getAdminUsers, setAdminUserActive, getAdminAppointments])
 
   return (
     <AppContext.Provider value={value}>
