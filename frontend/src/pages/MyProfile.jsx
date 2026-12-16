@@ -66,7 +66,7 @@ const MyProfile = () => {
           <p className='font-medium '>Gender: </p>
           {
             isEdit
-              ? <select className='max-w-20 bg-gray-100' onChange={() => setUserData(prev => ({ ...prev, gender: e.target.value }))} value={userData.gender} >
+              ? <select className='max-w-20 bg-gray-100' onChange={e => setUserData(prev => ({ ...prev, gender: e.target.value }))} value={userData.gender} >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
               </select>
@@ -76,7 +76,7 @@ const MyProfile = () => {
           <p className='font-medium'>Birthday:</p>
           {
             isEdit
-            ? <input className='max-w-28 bg-gray-100' onChange={() => setUserData(prev => ({ ...prev, dob: e.target.value }))} type="date" value={userData.dob} />
+            ? <input className='max-w-28 bg-gray-100' onChange={e => setUserData(prev => ({ ...prev, dob: e.target.value }))} type="date" value={userData.dob} />
             : <p className='text-gray-400'>{userData.dob}</p>
           }
 

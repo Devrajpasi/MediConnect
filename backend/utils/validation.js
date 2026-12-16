@@ -1,0 +1,64 @@
+import validator from 'validator'
+import { AppError } from './AppError.js'
+
+export const SPECIALITIES = [
+  'General physician',
+  'Gynecologist',
+  'Dermatologist',
+  'Pediatricians',
+  'Neurologist',
+  'Gastroenterologist'
+]
+
+export const normalizeEmail = (value) => String(value || '').trim().toLowerCase()
+
+const hasText = (value, min, max) => {
+  const text = String(value ?? '').trim()
+  return text.length >= min && text.length <= max
+}
+
+export const assertValid = (errors, message = 'Please check the highlighted fields') => {
+  if (errors.length) {
+    throw new AppError(400, message, errors)
+  }
+}
+
+export const validateRegistration = (payload = {}) => {
+  const errors = []
+  const { name, email, password, role = 'patient' } = payload
+
+  if (!hasText(name, 2, 100)) errors.push({ field: 'name', message: 'Name must be 2-100 characters' })
+  if (!validator.isEmail(normalizeEmail(email))) errors.push({ field: 'email', message: 'Enter a valid email address' })
+  if (!validator.isStrongPassword(String(password || ''), {
+    minLength: 8,
+    minLowercase: 1,
+    minUppercase: 1,
+    minNumbers: 1,
+    minSymbols: 0
+  })) {
+    errors.push({ field: 'password', message: 'Password must be 8+ characters with uppercase, lowercase and a number' })
+  }
+  if (!['patient', 'doctor'].includes(role)) errors.push({ field: 'role', message: 'Unsupported account type' })
+
+  if (role === 'doctor') {
+    const { speciality, degree, experience, about, fee, address } = payload
+    if (!SPECIALITIES.includes(speciality)) {
+      errors.push({ field: 'speciality', message: 'Choose a valid speciality' })
+    }
+    if (!hasText(degree, 2, 100)) errors.push({ field: 'degree', message: 'Enter your highest qualification' })
+    if (!hasText(experience, 1, 50)) errors.push({ field: 'experience', message: 'Enter your experience' })
+    if (!hasText(about, 10, 1000)) errors.push({ field: 'about', message: 'Add a short professional bio (10-1000 characters)' })
+    const feeNumber = Number(fee)
+    if (!Number.isFinite(feeNumber) || feeNumber <= 0) errors.push({ field: 'fee', message: 'Consultation fee must be greater than zero' })
+    if (!hasText(address?.line1, 3, 200)) errors.push({ field: 'address', message: 'Enter your practice address' })
+  }
+
+  return errors
+}
+
+export const validateLogin = (payload = {}) => {
+  const errors = []
+  if (!validator.isEmail(normalizeEmail(payload.email))) errors.push({ field: 'email', message: 'Enter a valid email address' })
+  if (!String(payload.password || '')) errors.push({ field: 'password', message: 'Password is required' })
+  return errors
+}

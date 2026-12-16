@@ -1,17 +1,14 @@
 import mongoose from 'mongoose'
 import "dotenv/config"
 
-const connectDB = async () => {
-  try {
-    mongoose.connection.on('connected', () => {
-      console.log('Database Connected')
-    })
-
-    await mongoose.connect(process.env.MONGODB_URI)
-  } catch (error) {
-    console.error('Database connection failed:', error.message)
-    process.exit(1)
+const connectDB = async (uri = process.env.MONGODB_URI) => {
+  if (!uri) {
+    throw new Error('MONGODB_URI is not configured')
   }
+
+  mongoose.set('strictQuery', true)
+  const connection = await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 })
+  return connection
 }
 
 export default connectDB
