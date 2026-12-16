@@ -1,54 +1,64 @@
-import React, { useContext, useState, useEffect } from 'react'
-import { AppContext } from '../context/AppContext'
+import React, { useCallback, useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AppContext } from '../context/AppContext'
+import DoctorGrid from './DoctorGrid'
 
 const RelatedDoctors = ({ docId, speciality }) => {
   const navigate = useNavigate()
-  const { doctors } = useContext(AppContext)
+  const { getDoctors } = useContext(AppContext)
   const [relDocs, setRelDocs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const loadRelated = useCallback(async () => {
+    if (!speciality) return
+
+    setLoading(true)
+    setError('')
+    try {
+      const data = await getDoctors({
+        speciality,
+        exclude: docId,
+        available: 'true',
+        limit: 5
+      })
+      setRelDocs(data.doctors || [])
+    } catch (fetchError) {
+      setError(fetchError.message || 'Could not load related doctors')
+    } finally {
+      setLoading(false)
+    }
+  }, [getDoctors, docId, speciality])
 
   useEffect(() => {
-    if (doctors.length > 0 && speciality) {
-      const doctorsData = doctors.filter(
-        (doc) => doc.speciality === speciality && doc._id !== docId
-      )
-      setRelDocs(doctorsData)
-    }
-  }, [doctors, speciality, docId])
+    loadRelated()
+  }, [loadRelated])
 
   return (
-    <div className='flex flex-col items-center gap-4 my-16 text-gray-900 md:mx-10'>
-      <h1 className='text-3xl font-medium'>Top Doctors to Book</h1>
-      <p className='sm:w-1/3 text-center text-sm'>
-        Simply browse through our extensive list of trusted doctors
+    <div className='my-16 flex flex-col items-center gap-4 text-gray-900 md:mx-10'>
+      <h1 className='text-3xl font-medium'>Related Doctors</h1>
+      <p className='text-center text-sm sm:w-1/3'>
+        Other {speciality || 'specialist'} doctors you can consider.
       </p>
 
-      <div className='w-full grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 pt-5 gap-y-6 px-3 sm:px-0'>
-        {relDocs.slice(0, 5).map((item, index) => (
-          <div
-            onClick={() => {navigate(`/appointment/${item._id}`) ; scrollTo(0,0)}}
-            className='border border-black-200 rounded-xl overflow-hidden cursor-pointer hover:translate-y-2.5 transition-all duration-500'
-            key={index}
-          >
-            <img className='bg-blue-50' src={item.image} alt='' />
-            <div className='p-4'>
-              <div className='flex items-center gap-2 text-sm text-center text-green-500'>
-                <p className='w-2 h-2 bg-green-400 rounded-full'></p>
-                <p>Available</p>
-              </div>
-              <p className='text-gray-900 text-lg font-medium'>{item.name}</p>
-              <p className='text-gray-600 text-sm'>{item.speciality}</p>
-            </div>
-          </div>
-        ))}
+      <div className='w-full px-3 sm:px-0'>
+        <DoctorGrid
+          doctors={relDocs}
+          loading={loading}
+          error={error}
+          onRetry={loadRelated}
+          limit={5}
+          emptyMessage='No other doctors are available in this speciality right now.'
+        />
       </div>
 
       <button
+        type='button'
         onClick={() => {
-          navigate('/doctors')
+          navigate(speciality ? `/doctors/${encodeURIComponent(speciality)}` : '/doctors')
           window.scrollTo(0, 0)
         }}
-        className='bg-blue-50 text-gray-600 px-12 py-3 rounded-full mt-10'
+        className='mt-6 rounded-full bg-blue-50 px-12 py-3 text-gray-700 transition-colors hover:bg-blue-100'
       >
         More
       </button>

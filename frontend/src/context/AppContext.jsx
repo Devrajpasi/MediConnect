@@ -1,6 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- context and provider are intentionally co-located */
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
-import { doctors } from '../assets/assets'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
@@ -116,8 +115,31 @@ const AppContextProvider = (props) => {
     }
   }, [token, clearSession])
 
+  const updateProfile = useCallback(async (payload) => {
+    const data = await apiRequest('/api/users/me', { method: 'PATCH', body: payload, token })
+    setUser(data.user)
+    localStorage.setItem('user', JSON.stringify(data.user))
+    return data
+  }, [token])
+
+  const getDoctors = useCallback((params = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') query.set(key, String(value))
+    })
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return apiRequest(`/api/doctors${suffix}`)
+  }, [])
+
+  const getDoctor = useCallback((id) =>
+    apiRequest(`/api/doctors/${encodeURIComponent(id)}`)
+  , [])
+
+  const getSpecialities = useCallback(() =>
+    apiRequest('/api/doctors/specialities')
+  , [])
+
   const value = useMemo(() => ({
-    doctors,
     currencySymbol,
     token,
     user,
@@ -126,8 +148,12 @@ const AppContextProvider = (props) => {
     login,
     register,
     logout,
+    updateProfile,
+    getDoctors,
+    getDoctor,
+    getSpecialities,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout])
+  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities])
 
   return (
     <AppContext.Provider value={value}>

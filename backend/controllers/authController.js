@@ -3,6 +3,7 @@ import userModel from '../models/userModel.js'
 import doctorModel from '../models/doctorModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { signToken } from '../utils/jwt.js'
+import { publicUser } from '../utils/publicUser.js'
 import { assertValid, normalizeEmail, validateLogin, validateRegistration } from '../utils/validation.js'
 
 const parseAddress = (value) => {
@@ -14,19 +15,6 @@ const parseAddress = (value) => {
     return {}
   }
 }
-
-const publicUser = (user) => ({
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  image: user.image,
-  phone: user.phone,
-  address: user.address,
-  gender: user.gender,
-  dob: user.dob,
-  isActive: user.isActive
-})
 
 const doctorSummary = (userId) =>
   doctorModel.findOne({ user: userId }).select('_id speciality available fee verification').lean()

@@ -6,6 +6,8 @@ import 'dotenv/config'
 import connectDB from './config/mongodb.js'
 import connectCloudinary from './config/cloudinary.js'
 import authRouter from './routes/authRoutes.js'
+import doctorRouter from './routes/doctorroute.js'
+import userRouter from './routes/userRoutes.js'
 import adminRouter from './routes/adminroute.js'
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js'
 
@@ -29,6 +31,8 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => res.send('api working great'))
 
 app.use('/api/auth', authRouter)
+app.use('/api/doctors', doctorRouter)
+app.use('/api/users', userRouter)
 app.use('/api/admin', adminRouter)
 
 app.use(notFound)

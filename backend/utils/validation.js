@@ -62,3 +62,42 @@ export const validateLogin = (payload = {}) => {
   if (!String(payload.password || '')) errors.push({ field: 'password', message: 'Password is required' })
   return errors
 }
+
+export const validateProfileUpdate = (payload = {}) => {
+  const errors = []
+
+  if (payload.name !== undefined && !hasText(payload.name, 2, 100)) {
+    errors.push({ field: 'name', message: 'Name must be 2-100 characters' })
+  }
+
+  if (payload.phone !== undefined && String(payload.phone).trim()) {
+    if (!/^[+]?[\d\s()-]{7,20}$/.test(String(payload.phone).trim())) {
+      errors.push({ field: 'phone', message: 'Enter a valid phone number' })
+    }
+  }
+
+  if (payload.gender !== undefined && !['Not Selected', 'Male', 'Female', 'Other'].includes(payload.gender)) {
+    errors.push({ field: 'gender', message: 'Choose a valid gender' })
+  }
+
+  if (payload.dob !== undefined && payload.dob !== 'Not Selected' && payload.dob !== '') {
+    if (!validator.isISO8601(String(payload.dob))) {
+      errors.push({ field: 'dob', message: 'Enter a valid date of birth' })
+    }
+  }
+
+  if (payload.address !== undefined) {
+    if (!payload.address || typeof payload.address !== 'object' || Array.isArray(payload.address)) {
+      errors.push({ field: 'address', message: 'Address must be an object' })
+    } else {
+      Object.entries(payload.address).forEach(([field, value]) => {
+        if (!['line1', 'line2', 'city', 'state', 'pincode'].includes(field)) return
+        if (String(value ?? '').length > 200) {
+          errors.push({ field: `address.${field}`, message: 'Address fields must be under 200 characters' })
+        }
+      })
+    }
+  }
+
+  return errors
+}
