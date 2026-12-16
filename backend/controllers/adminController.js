@@ -1,4 +1,4 @@
-const addDoctor = async (req, res) => {
+export const addDoctor = async (req, res) => {
   try {
     const {
       name, email, password, speciality,
