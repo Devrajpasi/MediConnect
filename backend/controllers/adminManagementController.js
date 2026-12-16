@@ -4,6 +4,7 @@ import doctorModel from '../models/doctorModel.js'
 import userModel from '../models/userModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { publicUser } from '../utils/publicUser.js'
+import { safeCreateNotifications } from '../utils/notifications.js'
 import { assertValid, validateVerificationReview } from '../utils/validation.js'
 
 const VERIFICATION_STATUSES = ['pending', 'approved', 'rejected']
@@ -170,6 +171,17 @@ export const reviewDoctor = asyncHandler(async (req, res) => {
     available: status === 'approved'
   })
   await doctor.save()
+
+  const note = String(req.body.notes || '').trim()
+  await safeCreateNotifications(doctor.user, {
+    type: status === 'approved' ? 'doctor_approved' : 'doctor_rejected',
+    title: status === 'approved' ? 'Doctor profile approved' : 'Doctor application update',
+    message: status === 'approved'
+      ? 'Your profile is verified and you can now accept appointments.'
+      : `Your application was not approved.${note ? ` Review note: ${note}` : ''}`,
+    data: { doctorId: doctor._id, status, notes: note },
+    href: '/doctor-dashboard'
+  })
 
   res.json({
     success: true,

@@ -2,9 +2,10 @@ import mongoose from 'mongoose'
 import appointmentModel from '../models/appointmentModel.js'
 import doctorModel from '../models/doctorModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
+import { safeCreateNotifications } from '../utils/notifications.js'
 import { assertValid, validateBooking } from '../utils/validation.js'
 
-const DOCTOR_FIELDS = 'name image speciality degree fee address available'
+const DOCTOR_FIELDS = 'name image speciality degree fee address available user'
 
 const serializeAppointment = (appointment) => ({
   id: appointment._id,
@@ -63,6 +64,23 @@ export const createAppointment = asyncHandler(async (req, res) => {
 
   await appointment.populate({ path: 'doctor', select: DOCTOR_FIELDS })
 
+  await Promise.all([
+    safeCreateNotifications(req.user._id, {
+      type: 'appointment_booked',
+      title: 'Appointment confirmed',
+      message: `Your consultation with ${doctor.name} is booked for ${appointment.slotDate} at ${appointment.slotTime}.`,
+      data: { appointmentId: appointment._id, doctorId: doctor._id, slotStart: start },
+      href: '/my-appointments'
+    }),
+    safeCreateNotifications(doctor.user, {
+      type: 'appointment_booked',
+      title: 'New appointment booked',
+      message: `${req.user.name} booked ${appointment.slotDate} at ${appointment.slotTime} with you.`,
+      data: { appointmentId: appointment._id, patientId: req.user._id, slotStart: start },
+      href: '/doctor-dashboard'
+    })
+  ])
+
   res.status(201).json({
     success: true,
     message: 'Appointment booked successfully',
@@ -115,6 +133,18 @@ export const cancelAppointment = asyncHandler(async (req, res) => {
   appointment.cancelledAt = new Date()
   await appointment.save()
   await appointment.populate({ path: 'doctor', select: DOCTOR_FIELDS })
+
+  await safeCreateNotifications(appointment.doctor?.user, {
+    type: 'appointment_cancelled',
+    title: 'Patient cancelled an appointment',
+    message: `${req.user.name} cancelled the ${appointment.slotDate} at ${appointment.slotTime} booking.`,
+    data: {
+      appointmentId: appointment._id,
+      patientId: req.user._id,
+      slotStart: appointment.slotStart
+    },
+    href: '/doctor-dashboard'
+  })
 
   res.json({
     success: true,

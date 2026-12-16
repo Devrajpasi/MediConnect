@@ -4,6 +4,7 @@ import doctorModel from '../models/doctorModel.js'
 import userModel from '../models/userModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { publicUser } from '../utils/publicUser.js'
+import { safeCreateNotifications } from '../utils/notifications.js'
 import { assertValid, validateDoctorProfileUpdate } from '../utils/validation.js'
 
 const PATIENT_FIELDS = 'name image phone'
@@ -180,6 +181,20 @@ export const updateAppointmentStatus = asyncHandler(async (req, res) => {
   if (status === 'cancelled') appointment.cancelledAt = new Date()
   await appointment.save()
   await appointment.populate({ path: 'patient', select: PATIENT_FIELDS })
+
+  await safeCreateNotifications(appointment.patient?._id || appointment.patient, {
+    type: status === 'completed' ? 'appointment_completed' : 'appointment_cancelled',
+    title: status === 'completed' ? 'Consultation completed' : 'Appointment cancelled by doctor',
+    message: status === 'completed'
+      ? `Your consultation with ${req.doctorProfile.name} on ${appointment.slotDate} at ${appointment.slotTime} has been completed.`
+      : `${req.doctorProfile.name} cancelled your ${appointment.slotDate} at ${appointment.slotTime} appointment.`,
+    data: {
+      appointmentId: appointment._id,
+      doctorId: req.doctorProfile._id,
+      slotStart: appointment.slotStart
+    },
+    href: '/my-appointments'
+  })
 
   res.json({
     success: true,

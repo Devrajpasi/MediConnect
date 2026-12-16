@@ -4,6 +4,7 @@ import doctorModel from '../models/doctorModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { signToken } from '../utils/jwt.js'
 import { publicUser } from '../utils/publicUser.js'
+import { safeNotifyRole } from '../utils/notifications.js'
 import { assertValid, normalizeEmail, validateLogin, validateRegistration } from '../utils/validation.js'
 
 const parseAddress = (value) => {
@@ -68,6 +69,16 @@ export const register = asyncHandler(async (req, res) => {
   } catch (error) {
     await userModel.deleteOne({ _id: user._id })
     throw error
+  }
+
+  if (profile) {
+    await safeNotifyRole('admin', {
+      type: 'doctor_application',
+      title: 'New doctor application',
+      message: `${user.name} applied for verification (${profile.speciality}).`,
+      data: { doctorId: profile._id, userId: user._id },
+      href: '/admin-dashboard'
+    })
   }
 
   res.status(201).json({

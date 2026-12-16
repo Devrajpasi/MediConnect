@@ -244,6 +244,22 @@ const AppContextProvider = (props) => {
     apiRequest(`/api/admin/appointments${queryString(params)}`, { token })
   , [token])
 
+  const getNotifications = useCallback((params = {}) =>
+    apiRequest(`/api/notifications${queryString(params)}`, { token })
+  , [token])
+
+  const getUnreadCount = useCallback(() =>
+    apiRequest('/api/notifications/unread-count', { token })
+  , [token])
+
+  const markNotificationRead = useCallback((id) =>
+    apiRequest(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', token })
+  , [token])
+
+  const markAllNotificationsRead = useCallback(() =>
+    apiRequest('/api/notifications/read-all', { method: 'PATCH', token })
+  , [token])
+
   const value = useMemo(() => ({
     currencySymbol,
     token,
@@ -273,8 +289,12 @@ const AppContextProvider = (props) => {
     getAdminUsers,
     setAdminUserActive,
     getAdminAppointments,
+    getNotifications,
+    getUnreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus, getAdminOverview, getAdminDoctors, reviewAdminDoctor, getAdminUsers, setAdminUserActive, getAdminAppointments])
+  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus, getAdminOverview, getAdminDoctors, reviewAdminDoctor, getAdminUsers, setAdminUserActive, getAdminAppointments, getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead])
 
   return (
     <AppContext.Provider value={value}>

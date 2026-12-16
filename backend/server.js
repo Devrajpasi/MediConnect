@@ -11,6 +11,7 @@ import userRouter from './routes/userRoutes.js'
 import appointmentRouter from './routes/appointmentRoutes.js'
 import doctorDashboardRouter from './routes/doctorDashboardRoutes.js'
 import adminRouter from './routes/adminroute.js'
+import notificationRouter from './routes/notificationRoutes.js'
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js'
 
 const app = express()
@@ -38,6 +39,7 @@ app.use('/api/users', userRouter)
 app.use('/api/appointments', appointmentRouter)
 app.use('/api/doctor-dashboard', doctorDashboardRouter)
 app.use('/api/admin', adminRouter)
+app.use('/api/notifications', notificationRouter)
 
 app.use(notFound)
 app.use(errorHandler)

@@ -2,6 +2,7 @@ import { useContext, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { assets } from '../assets/assets'
 import { AppContext } from '../context/AppContext'
+import NotificationBell from './NotificationBell'
 
 const navItems = [
   { to: '/', label: 'HOME' },
@@ -66,6 +67,7 @@ const Navbar = () => {
 
       <div className='flex items-center gap-4'>
         {error && <p className='hidden text-xs text-red-600 lg:block' role='alert'>{error}</p>}
+        <NotificationBell />
 
         {token && user ? (
           <div
