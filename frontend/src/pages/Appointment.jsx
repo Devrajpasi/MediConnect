@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
 import RelatedDoctors from '../components/RelatedDoctors'
@@ -22,6 +22,7 @@ const buildSlots = () => {
     if (day === 0) {
       current.setHours(current.getHours() > 10 ? current.getHours() + 1 : 10)
       current.setMinutes(current.getMinutes() > 30 ? 30 : 0)
+      current.setSeconds(0, 0)
     } else {
       current.setHours(10, 0, 0, 0)
     }
@@ -40,14 +41,32 @@ const buildSlots = () => {
   return slots
 }
 
+const toLocalDateString = (date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 const Appointment = () => {
   const { docId } = useParams()
-  const { getDoctor, currencySymbol } = useContext(AppContext)
+  const navigate = useNavigate()
+  const {
+    getDoctor,
+    getBookedSlots,
+    bookAppointment,
+    currencySymbol
+  } = useContext(AppContext)
+
   const [docInfo, setDocInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [slotIndex, setSlotIndex] = useState(0)
-  const [slotTime, setSlotTime] = useState('')
+  const [selectedSlot, setSelectedSlot] = useState(null)
+  const [bookedSlots, setBookedSlots] = useState([])
+  const [slotsError, setSlotsError] = useState('')
+  const [booking, setBooking] = useState(false)
+  const [bookError, setBookError] = useState('')
 
   const loadDoctor = useCallback(async () => {
     setLoading(true)
@@ -66,12 +85,56 @@ const Appointment = () => {
     loadDoctor()
   }, [loadDoctor])
 
+  const loadBookedSlots = useCallback(async () => {
+    setSlotsError('')
+    try {
+      const data = await getBookedSlots(docId)
+      setBookedSlots(data.slots || [])
+    } catch (fetchError) {
+      setSlotsError(fetchError.message || 'Could not check booked slots')
+    }
+  }, [getBookedSlots, docId])
+
+  useEffect(() => {
+    if (docInfo?.available) loadBookedSlots()
+  }, [docInfo, loadBookedSlots])
+
   const docSlots = useMemo(() => docInfo ? buildSlots() : [], [docInfo])
+  const bookedSet = useMemo(() => new Set(bookedSlots), [bookedSlots])
 
   useEffect(() => {
     setSlotIndex(0)
-    setSlotTime('')
+    setSelectedSlot(null)
+    setBookError('')
   }, [docId, docInfo])
+
+  useEffect(() => {
+    if (selectedSlot && bookedSet.has(selectedSlot.datetime.toISOString())) {
+      setSelectedSlot(null)
+    }
+  }, [bookedSet, selectedSlot])
+
+  const handleBooking = async () => {
+    if (!selectedSlot || booking) return
+
+    setBooking(true)
+    setBookError('')
+    try {
+      await bookAppointment({
+        doctorId: docInfo._id,
+        slotStart: selectedSlot.datetime.toISOString(),
+        slotTime: selectedSlot.time,
+        slotDate: toLocalDateString(selectedSlot.datetime)
+      })
+      navigate('/my-appointments')
+    } catch (submitError) {
+      const details = submitError.details?.map((item) => item.message).join(' ')
+      setBookError([submitError.message, details].filter(Boolean).join(' '))
+      await loadBookedSlots()
+    } finally {
+      setBooking(false)
+    }
+  }
 
   if (loading) return <LoadingState label='Loading doctor profile...' />
   if (error) return <ErrorState message={error} onRetry={loadDoctor} />
@@ -133,6 +196,12 @@ const Appointment = () => {
           </p>
         ) : (
           <>
+            {slotsError && (
+              <p className='mt-3 text-sm font-normal text-amber-600' role='status'>
+                {slotsError} You can still try booking; the server will confirm availability.
+              </p>
+            )}
+
             <div className='mt-4 flex gap-3 overflow-x-auto pb-2'>
               {docSlots.map((daySlots, index) => (
                 <button
@@ -140,7 +209,8 @@ const Appointment = () => {
                   key={daySlots[0]?.datetime.toISOString() || index}
                   onClick={() => {
                     setSlotIndex(index)
-                    setSlotTime('')
+                    setSelectedSlot(null)
+                    setBookError('')
                   }}
                   className={`min-w-16 shrink-0 rounded-full py-4 text-center transition-colors ${slotIndex === index ? 'bg-[#5f6FFF] text-white' : 'border border-gray-200'}`}
                 >
@@ -154,26 +224,52 @@ const Appointment = () => {
 
             <div className='mt-4 flex flex-wrap gap-3'>
               {docSlots[slotIndex]?.length ? (
-                docSlots[slotIndex].map((slot) => (
-                  <button
-                    type='button'
-                    key={slot.datetime.toISOString()}
-                    onClick={() => setSlotTime(slot.time)}
-                    className={`rounded-full border px-5 py-2 text-sm font-normal transition-colors ${slotTime === slot.time ? 'border-[#5f6FFF] bg-[#5f6FFF] text-white' : 'border-gray-200 hover:border-[#5f6FFF]'}`}
-                  >
-                    {slot.time}
-                  </button>
-                ))
+                docSlots[slotIndex].map((slot) => {
+                  const start = slot.datetime.toISOString()
+                  const isBooked = bookedSet.has(start)
+                  const isSelected = selectedSlot?.datetime.toISOString() === start
+
+                  return (
+                    <button
+                      type='button'
+                      key={start}
+                      disabled={isBooked}
+                      onClick={() => {
+                        setSelectedSlot(slot)
+                        setBookError('')
+                      }}
+                      className={`rounded-full border px-5 py-2 text-sm font-normal transition-colors ${isBooked ? 'cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300 line-through' : isSelected ? 'border-[#5f6FFF] bg-[#5f6FFF] text-white' : 'border-gray-200 hover:border-[#5f6FFF]'}`}
+                    >
+                      {slot.time}
+                    </button>
+                  )
+                })
               ) : (
                 <p className='text-sm font-normal text-gray-500'>No slots left for this day.</p>
               )}
             </div>
 
-            <p className='mt-6 text-sm font-normal text-gray-600' aria-live='polite'>
-              {slotTime
-                ? `${slotTime} selected. Appointment confirmation will be enabled with the booking API.`
-                : 'Select a time slot to continue.'}
-            </p>
+            {bookError && (
+              <p className='mt-4 text-sm font-normal text-red-600' role='alert'>
+                {bookError}
+              </p>
+            )}
+
+            <div className='mt-6 flex flex-wrap items-center gap-4'>
+              <p className='text-sm font-normal text-gray-600' aria-live='polite'>
+                {selectedSlot
+                  ? `${selectedSlot.time} on ${toLocalDateString(selectedSlot.datetime)} selected.`
+                  : 'Select a time slot to continue.'}
+              </p>
+              <button
+                type='button'
+                onClick={handleBooking}
+                disabled={!selectedSlot || booking}
+                className='rounded-full bg-[#5f6FFF] px-8 py-2 text-sm font-normal text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                {booking ? 'Booking...' : 'Confirm appointment'}
+              </button>
+            </div>
           </>
         )}
       </div>

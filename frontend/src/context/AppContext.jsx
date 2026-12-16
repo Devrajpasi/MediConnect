@@ -139,6 +139,22 @@ const AppContextProvider = (props) => {
     apiRequest('/api/doctors/specialities')
   , [])
 
+  const getBookedSlots = useCallback((doctorId) =>
+    apiRequest(`/api/appointments/slots?doctorId=${encodeURIComponent(doctorId)}`)
+  , [])
+
+  const bookAppointment = useCallback((payload) =>
+    apiRequest('/api/appointments', { method: 'POST', body: payload, token })
+  , [token])
+
+  const getMyAppointments = useCallback(() =>
+    apiRequest('/api/appointments/me', { token })
+  , [token])
+
+  const cancelAppointment = useCallback((id) =>
+    apiRequest(`/api/appointments/${encodeURIComponent(id)}/cancel`, { method: 'PATCH', token })
+  , [token])
+
   const value = useMemo(() => ({
     currencySymbol,
     token,
@@ -152,8 +168,12 @@ const AppContextProvider = (props) => {
     getDoctors,
     getDoctor,
     getSpecialities,
+    getBookedSlots,
+    bookAppointment,
+    getMyAppointments,
+    cancelAppointment,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities])
+  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment])
 
   return (
     <AppContext.Provider value={value}>

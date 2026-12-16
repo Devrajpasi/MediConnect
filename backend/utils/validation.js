@@ -63,6 +63,44 @@ export const validateLogin = (payload = {}) => {
   return errors
 }
 
+export const validateBooking = (payload = {}) => {
+  const errors = []
+
+  if (!/^[a-f\d]{24}$/i.test(String(payload.doctorId || ''))) {
+    errors.push({ field: 'doctorId', message: 'Select a valid doctor' })
+  }
+
+  if (!payload.slotStart || !validator.isISO8601(String(payload.slotStart), { strict: true })) {
+    errors.push({ field: 'slotStart', message: 'Select a valid appointment time' })
+  } else {
+    const start = new Date(payload.slotStart)
+    const now = new Date()
+    const latest = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
+
+    if (Number.isNaN(start.getTime()) || start <= now) {
+      errors.push({ field: 'slotStart', message: 'Appointment time must be in the future' })
+    } else if (start > latest) {
+      errors.push({ field: 'slotStart', message: 'Appointments can be booked up to 30 days ahead' })
+    } else if (start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0) {
+      errors.push({ field: 'slotStart', message: 'Slots must start on a whole minute' })
+    }
+  }
+
+  if (!hasText(payload.slotTime, 1, 20)) {
+    errors.push({ field: 'slotTime', message: 'Appointment time label is required' })
+  }
+
+  if (payload.slotDate && !validator.isISO8601(String(payload.slotDate))) {
+    errors.push({ field: 'slotDate', message: 'Enter a valid appointment date' })
+  }
+
+  if (payload.notes !== undefined && String(payload.notes).length > 500) {
+    errors.push({ field: 'notes', message: 'Notes must be under 500 characters' })
+  }
+
+  return errors
+}
+
 export const validateProfileUpdate = (payload = {}) => {
   const errors = []
 
