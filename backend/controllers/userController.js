@@ -15,7 +15,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
   // Email and role are deliberately not editable through this endpoint.
   const user = await userModel
-    .findByIdAndUpdate(req.user._id, { $set: updates }, { new: true, runValidators: true })
+    .findByIdAndUpdate(req.user._id, { $set: updates }, { returnDocument: 'after', runValidators: true })
     .select('-password')
 
   if (!user) throw new AppError(404, 'Account not found')

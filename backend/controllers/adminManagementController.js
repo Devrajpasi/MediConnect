@@ -246,7 +246,7 @@ export const setUserActive = asyncHandler(async (req, res) => {
   const user = await userModel.findByIdAndUpdate(
     req.params.id,
     { $set: { isActive: req.body.isActive } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   )
   if (!user) throw new AppError(404, 'User not found')
 

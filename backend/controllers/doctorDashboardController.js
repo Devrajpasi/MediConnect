@@ -63,7 +63,7 @@ export const updateDashboardProfile = asyncHandler(async (req, res) => {
   if (updates.fee !== undefined) updates.fee = Number(updates.fee)
 
   const doctor = await doctorModel
-    .findByIdAndUpdate(req.doctorProfile._id, { $set: updates }, { new: true, runValidators: true })
+    .findByIdAndUpdate(req.doctorProfile._id, { $set: updates }, { returnDocument: 'after', runValidators: true })
 
   if (!doctor) throw new AppError(404, 'Doctor profile not found')
 
@@ -92,7 +92,7 @@ export const updateAvailability = asyncHandler(async (req, res) => {
     .findByIdAndUpdate(
       req.doctorProfile._id,
       { $set: { available: req.body.available } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     )
 
   if (!doctor) throw new AppError(404, 'Doctor profile not found')
