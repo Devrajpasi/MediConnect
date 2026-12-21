@@ -3,8 +3,8 @@ import { allowRoles, protect } from '../../middlewares/authMiddleware.js'
 import { AppError } from '../../utils/AppError.js'
 import { getAiConfig } from '../config.js'
 
-export const requireAiEnabled = (req, res, next) => {
-  const { enabled } = getAiConfig()
+export const createRequireAiEnabled = (getConfig = getAiConfig) => (req, res, next) => {
+  const { enabled } = getConfig()
   if (!enabled) {
     return res.status(503).json({
       success: false,
@@ -14,6 +14,8 @@ export const requireAiEnabled = (req, res, next) => {
   }
   next()
 }
+
+export const requireAiEnabled = createRequireAiEnabled()
 
 export const attachRequestId = (req, res, next) => {
   req.aiRequestId = crypto.randomUUID()

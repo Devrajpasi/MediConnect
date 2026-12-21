@@ -8,7 +8,7 @@ import { runSymptomTriage } from '../genai/symptomTriage.js'
 import { confirmPendingAction, rejectPendingAction } from '../services/confirmationService.js'
 import {
   createAiRateLimiter,
-  requireAiEnabled,
+  createRequireAiEnabled,
   requirePatientAi
 } from '../middlewares/aiGuard.js'
 import {
@@ -26,7 +26,7 @@ export const createAiRouter = ({
   const rateLimiter = createAiRateLimiter({ getConfig })
 
   // All /api/ai/* routes return 503 when AI_ENABLED is off.
-  router.use(requireAiEnabled)
+  router.use(createRequireAiEnabled(getConfig))
 
   // Public feature probe — exposes zero secrets, keys, model names, or internal URLs.
   router.get('/status', (req, res) => {

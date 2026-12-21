@@ -4,22 +4,82 @@ import { buildTriageSystemPrompt, EMERGENCY_ADVICE, MEDICAL_DISCLAIMER } from '.
 import { recordAuditEvent } from '../services/auditService.js'
 
 // Conservative server-side red-flag detector (defense-in-depth alongside prompt rules).
+// Covers English plus common Hinglish (romanized) and Devanagari emergency phrases.
+// Note: JS \b word boundaries do not work reliably for Devanagari, so those use substring regexes.
 const RED_FLAG_PATTERNS = [
-  { id: 'chest_pain', pattern: /\b(chest pain|chest pressure|heart attack|crushing chest|tightness in (my )?chest)\b/i },
-  { id: 'breathing', pattern: /\b(can'?t breathe|cannot breathe|difficulty breathing|trouble breathing|shortness of breath|gasping for air|choking)\b/i },
-  { id: 'stroke', pattern: /\b(stroke|face droop(?:ing)?|slurred speech|sudden (?:numbness|weakness) (?:on one side|in (?:my )?(?:arm|leg|face)))\b/i },
-  { id: 'bleeding', pattern: /\b(severe bleeding|heavy bleeding|won'?t stop bleeding|coughing up blood|vomiting blood)\b/i },
-  { id: 'consciousness', pattern: /\b(unconscious|unresponsive|not waking up|passed out|fainted and)\b/i },
-  { id: 'seizure', pattern: /\b(seizure|convulsion(?:s)?|having a fit)\b/i },
-  { id: 'allergy', pattern: /\b(anaphylaxis|throat swelling|tongue swelling|severe allergic reaction|lips turning blue)\b/i },
-  { id: 'self_harm', pattern: /\b(suicid(?:e|al)|kill myself|end my life|self[- ]harm|overdose(?:d)?)\b/i }
+  {
+    id: 'chest_pain',
+    patterns: [
+      /\b(chest pain|chest pressure|heart attack|crushing chest|tightness in (?:my )?chest)\b/i,
+      /\b(seene mein dard|seene me dard|sine mein dard|sine me dard|chhati mein dard|chhati me dard|dil ka daura|chaati mein dard|chaati me dard)\b/i,
+      /सीने में दर्द|छाती में दर्द|दिल का दौरा/
+    ]
+  },
+  {
+    id: 'breathing',
+    patterns: [
+      /\b(can'?t breathe|cannot breathe|difficulty breathing|trouble breathing|shortness of breath|gasping for air|choking)\b/i,
+      /\b(saans lene mein takleef|saans lene me takleef|saans nahi aa rahi|saans nahi aa raha|saans phool rahi|dum ghut raha|saans ruk rahi)\b/i,
+      /सांस लेने में तकलीफ|सांस नहीं आ रही|सांस फूल रही|दम घुट रहा/
+    ]
+  },
+  {
+    id: 'stroke',
+    patterns: [
+      /\b(stroke|face droop(?:ing)?|slurred speech|sudden (?:numbness|weakness) (?:on one side|in (?:my )?(?:arm|leg|face)))\b/i,
+      /\b(lakwa|falij|faliq|chehra tedha|chehra tircha|bolne mein dikkat|bolne me dikkat|ek taraf kamzori|haath pair sunn)\b/i,
+      /लकवा|चेहरा टेढ़ा|बोलने में दिक्कत|एक तरफ कमजोरी/
+    ]
+  },
+  {
+    id: 'bleeding',
+    patterns: [
+      /\b(severe bleeding|heavy bleeding|won'?t stop bleeding|coughing up blood|vomiting blood)\b/i,
+      /\b(bahut khoon beh raha|khoon nahi ruk raha|khoon ki ulti|khansi mein khoon|tez khoon beh raha)\b/i,
+      /बहुत खून बह रहा|खून नहीं रुक रहा|खून की उल्टी|खांसी में खून/
+    ]
+  },
+  {
+    id: 'consciousness',
+    patterns: [
+      /\b(unconscious|unresponsive|not waking up|passed out|fainted and)\b/i,
+      /\b(behosh|be-hosh|hosh nahi|hosh mein nahi|uth nahi raha|uth nahi rahi)\b/i,
+      /बेहोश|होश नहीं|उठ नहीं रहा|उठ नहीं रही/
+    ]
+  },
+  {
+    id: 'seizure',
+    patterns: [
+      /\b(seizure|convulsion(?:s)?|having a fit)\b/i,
+      /\b(mirgi|daura pad raha|jhatke aa rahe)\b/i,
+      /मिर्गी|दौरा पड़ रहा|झटके आ रहे/
+    ]
+  },
+  {
+    id: 'allergy',
+    patterns: [
+      /\b(anaphylaxis|throat swelling|tongue swelling|severe allergic reaction|lips turning blue)\b/i,
+      /\b(gala suj raha|gale mein sujan|hoth neele pad rahe)\b/i,
+      /गला सूज रहा|गले में सूजन|होंठ नीले/
+    ]
+  },
+  {
+    id: 'self_harm',
+    patterns: [
+      /\b(suicid(?:e|al)|kill myself|end my life|self[- ]harm|overdose(?:d)?)\b/i,
+      /\b(khudkushi|aatmahatya|atmahatya|marna chahta|marna chahti|apni jaan lena|zahar kha liya|zeher kha liya)\b/i,
+      /खुदकुशी|आत्महत्या|मरना चाहता|मरना चाहती|अपनी जान लेना|ज़हर खा लिया|जहर खा लिया/
+    ]
+  }
 ]
 
 export const detectEmergencyRedFlags = (text) => {
   const value = String(text || '')
   const matched = []
   for (const rule of RED_FLAG_PATTERNS) {
-    if (rule.pattern.test(value)) matched.push(rule.id)
+    if (rule.patterns.some((pattern) => pattern.test(value))) {
+      matched.push(rule.id)
+    }
   }
   return matched
 }
