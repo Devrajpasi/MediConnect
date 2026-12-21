@@ -26,9 +26,14 @@ const aiPendingActionSchema = new Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'rejected', 'expired'],
+    enum: ['pending', 'confirmed', 'rejected', 'expired', 'failed'],
     default: 'pending',
     index: true
+  },
+  failureReason: {
+    type: String,
+    default: '',
+    maxlength: 300
   },
   requestId: {
     type: String,
