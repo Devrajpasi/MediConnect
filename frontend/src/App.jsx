@@ -12,6 +12,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
+import AiAssistant from './ai/AiAssistant'
 
 const App = () => {
   return (
@@ -47,6 +48,7 @@ const App = () => {
         <Route path='*' element={<Home />} />
       </Routes>
       <Footer />
+      <AiAssistant />
     </div>
   )
 }
