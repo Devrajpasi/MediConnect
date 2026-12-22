@@ -37,6 +37,9 @@ export const createAiRouter = ({
 } = {}) => {
   const router = Router()
   const rateLimiter = createAiRateLimiter({ getConfig })
+  // Read-only summary GETs use an independent bucket so browsing summaries never
+  // consumes the patient's chat/confirmation rate-limit allowance.
+  const summaryReadLimiter = createAiRateLimiter({ getConfig, scope: 'summary-read' })
 
   // All /api/ai/* routes return 503 when AI_ENABLED is off.
   router.use(createRequireAiEnabled(getConfig))
@@ -49,10 +52,10 @@ export const createAiRouter = ({
     })
   })
 
-  // Shared authentication, request id and rate limiting for all protected AI routes.
-  router.use(protect, extractBearerToken, attachRequestId, rateLimiter)
+  // Shared authentication and request id for all protected AI routes.
+  router.use(protect, extractBearerToken, attachRequestId)
 
-  const doctorAi = [allowRoles('doctor'), requireApprovedDoctor]
+  const doctorAi = [allowRoles('doctor'), requireApprovedDoctor, rateLimiter]
   const sessionFrom = (req) => ({
     userId: req.user._id,
     role: req.user.role,
@@ -80,6 +83,7 @@ export const createAiRouter = ({
 
   router.get(
     '/consultation-summaries/:id',
+    summaryReadLimiter,
     validateObjectIdParam('id', 'summary identifier'),
     asyncHandler(async (req, res) => {
       const summary = await getSummaryById({
@@ -138,6 +142,7 @@ export const createAiRouter = ({
   // Patient read-by-appointment: returns only approved, patient-visible fields.
   router.get(
     '/consultations/:appointmentId/summary',
+    summaryReadLimiter,
     validateObjectIdParam('appointmentId', 'appointment identifier'),
     asyncHandler(async (req, res) => {
       const summary = await getApprovedSummaryByAppointment({
@@ -149,8 +154,8 @@ export const createAiRouter = ({
     })
   )
 
-  // Existing patient-only routes remain strictly patient gated.
-  router.use(allowRoles('patient'))
+  // Existing patient-only routes remain strictly patient gated and share the original rate-limit bucket.
+  router.use(allowRoles('patient'), rateLimiter)
 
   router.post(
     '/chat',

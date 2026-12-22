@@ -32,7 +32,11 @@ export const extractBearerToken = (req, res, next) => {
   next()
 }
 
-export const createAiRateLimiter = ({ getConfig = getAiConfig, nowFn = () => Date.now() } = {}) => {
+export const createAiRateLimiter = ({
+  getConfig = getAiConfig,
+  nowFn = () => Date.now(),
+  scope = 'default'
+} = {}) => {
   const buckets = new Map()
   let lastCleanup = nowFn()
 
@@ -50,7 +54,7 @@ export const createAiRateLimiter = ({ getConfig = getAiConfig, nowFn = () => Dat
       lastCleanup = now
     }
 
-    const identity = req.user?._id ? `user:${String(req.user._id)}` : `ip:${req.ip || 'unknown'}`
+    const identity = `${scope}:${req.user?._id ? `user:${String(req.user._id)}` : `ip:${req.ip || 'unknown'}`}`
     const recent = (buckets.get(identity) || []).filter((ts) => ts > cutoff)
 
     if (recent.length >= maxRequests) {
