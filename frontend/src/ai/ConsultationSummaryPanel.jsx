@@ -1,9 +1,10 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { AppContext } from '../context/AppContext'
 import {
   approveConsultationSummary,
   discardConsultationSummary,
   getApprovedConsultationSummary,
+  getDoctorConsultationSummary,
   getSharedAiStatus,
   MAX_FOLLOW_UP_ITEMS,
   MAX_FOLLOW_UP_LENGTH,
@@ -84,15 +85,21 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
   const [notes, setNotes] = useState('')
   const [summary, setSummary] = useState(null)
   const [draft, setDraft] = useState(null)
+  const [loadingExisting, setLoadingExisting] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const loadSeq = useRef(0)
+  const loadedOnce = useRef(false)
 
   useEffect(() => {
+    loadSeq.current += 1
+    loadedOnce.current = false
     setOpen(false)
     setNotes('')
     setSummary(null)
     setDraft(null)
+    setLoadingExisting(false)
     setBusy('')
     setError('')
     setNotice('')
@@ -115,6 +122,39 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
 
     return () => { active = false }
   }, [isDoctor, token, userId])
+
+  // Lazy lookup only when the doctor opens this panel (never on mount, so a dashboard
+  // with N appointments issues zero summary GETs until a card is expanded).
+  // Once loaded for this appointment/user session, reopening uses the cached state.
+  const handleToggle = () => {
+    if (open) {
+      setOpen(false)
+      return
+    }
+    setOpen(true)
+    if (loadedOnce.current || loadingExisting) return
+
+    loadedOnce.current = true
+    const seq = ++loadSeq.current
+    setLoadingExisting(true)
+    getDoctorConsultationSummary(appointmentId, token)
+      .then((data) => {
+        if (seq !== loadSeq.current) return
+        const existing = data?.summary || null
+        setSummary(existing)
+        setDraft(existing ? draftFromSummary(existing) : null)
+      })
+      .catch(() => {
+        // 404 (no saved summary), 503 (AI disabled) and network errors show the notes form.
+        if (seq === loadSeq.current) {
+          setSummary(null)
+          setDraft(null)
+        }
+      })
+      .finally(() => {
+        if (seq === loadSeq.current) setLoadingExisting(false)
+      })
+  }
 
   if (!isDoctor || !enabled || !appointmentId || !isSummarizable) return null
 
@@ -200,7 +240,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
         type='button'
         aria-label={`Consultation summary for appointment ${appointmentId}`}
         aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={handleToggle}
         disabled={Boolean(busy)}
         className='rounded-full border border-[#5f6FFF] px-4 py-2 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
       >
@@ -243,7 +283,11 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
             </p>
           )}
 
-          {!summary && (
+          {!summary && loadingExisting && (
+            <p className='mt-3 text-gray-500'>Checking for a saved summary...</p>
+          )}
+
+          {!summary && !loadingExisting && (
             <div className='mt-3'>
               <label className='block font-medium text-neutral-700' htmlFor={`summary-notes-${appointmentId}`}>
                 Consultation notes

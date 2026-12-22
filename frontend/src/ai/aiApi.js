@@ -112,6 +112,9 @@ export const getConsultationSummary = (id, token) =>
 export const getApprovedConsultationSummary = (appointmentId, token) =>
   apiRequest(`/api/ai/consultations/${encodeId(appointmentId)}/summary`, { token })
 
+export const getDoctorConsultationSummary = (appointmentId, token) =>
+  apiRequest(`/api/ai/consultations/${encodeId(appointmentId)}/summary/doctor`, { token })
+
 // Matches the backend summary patch allowlist and caps as client-side defense in depth.
 export const normalizeSummaryDraft = (draft = {}) => {
   const cleanString = (value, max, allowEmpty = false) => {
