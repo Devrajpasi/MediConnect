@@ -26,6 +26,7 @@ import {
   discardDraftSummary,
   editDraftSummary,
   getApprovedSummaryByAppointment,
+  getDoctorSummaryByAppointment,
   getSummaryById,
   summarizeConsultation
 } from '../services/consultationSummaryService.js'
@@ -56,6 +57,7 @@ export const createAiRouter = ({
   router.use(protect, extractBearerToken, attachRequestId)
 
   const doctorAi = [allowRoles('doctor'), requireApprovedDoctor, rateLimiter]
+  const doctorReadOnly = [allowRoles('doctor'), requireApprovedDoctor, summaryReadLimiter]
   const sessionFrom = (req) => ({
     userId: req.user._id,
     role: req.user.role,
@@ -136,6 +138,21 @@ export const createAiRouter = ({
         session: sessionFrom(req)
       })
       res.json({ success: true, ...result })
+    })
+  )
+
+  // Doctor read-by-appointment: loads an existing draft or approved summary for the owning doctor.
+  router.get(
+    '/consultations/:appointmentId/summary/doctor',
+    ...doctorReadOnly,
+    validateObjectIdParam('appointmentId', 'appointment identifier'),
+    asyncHandler(async (req, res) => {
+      const summary = await getDoctorSummaryByAppointment({
+        appointmentId: req.params.appointmentId,
+        doctorProfile: req.doctorProfile,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, summary })
     })
   )
 

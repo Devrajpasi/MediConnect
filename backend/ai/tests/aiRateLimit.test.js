@@ -158,6 +158,14 @@ describe('AI rate-limit bucket isolation (mocked provider, no external calls)', 
     assert.equal(readBlocked.status, 429)
     assert.ok(readBlocked.headers['retry-after'])
 
+    // Doctor summary reads share the read-only bucket, not the chat/action bucket.
+    const doctorSummary = () => request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .set('Authorization', `Bearer ${f.doctorToken}`)
+    assert.equal((await doctorSummary()).status, 200)
+    assert.equal((await doctorSummary()).status, 200)
+    assert.equal((await doctorSummary()).status, 429)
+
     // Reverse isolation: summary read exhaustion must not consume the chat bucket.
     const freshApp = createApp({
       getConfig: () => makeConfig({ rateLimit: { windowMs: 60000, maxRequests: 1 } }),

@@ -503,6 +503,63 @@ describe('Doctor consultation summarizer (mocked provider, no external calls)', 
     assert.ok(logs.some((log) => log.toolName === 'consultation_summary_get' && log.resultSummary?.visibility === 'patient_approved_fields'))
   })
 
+  it('loads an existing draft or approved summary by appointment for the owning doctor only', async () => {
+    const f = await createFixtures()
+    const provider = makeProvider([JSON.stringify(VALID_SUMMARY)])
+    const app = createApp({
+      getConfig: () => makeConfig(),
+      providerFactory: () => provider
+    })
+    const doctorGet = () => request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .set('Authorization', `Bearer ${f.doctorToken}`)
+
+    // No summary yet -> 404 so the panel shows the notes form.
+    assert.equal((await doctorGet()).status, 404)
+    assert.equal(provider.calls.length, 0)
+
+    const created = await summarize(app, f.doctorToken, f.appointment._id)
+    assert.equal(created.status, 201)
+    const draftView = await doctorGet()
+    assert.equal(draftView.status, 200)
+    assert.equal(draftView.body.summary.id, created.body.summary.id)
+    assert.equal(draftView.body.summary.status, 'draft')
+    assert.equal(draftView.body.summary.soapNote.subjective, VALID_SUMMARY.soapNote.subjective)
+    assert.equal(draftView.body.summary.patientSummary, VALID_SUMMARY.patientSummary)
+
+    // Other roles cannot load the doctor summary view.
+    assert.equal((await request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .send()).status, 401)
+    assert.equal((await request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .set('Authorization', `Bearer ${f.patientToken}`)).status, 403)
+    assert.equal((await request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .set('Authorization', `Bearer ${f.adminToken}`)).status, 403)
+    assert.equal((await request(app)
+      .get(`/api/ai/consultations/${f.appointment._id}/summary/doctor`)
+      .set('Authorization', `Bearer ${f.otherDoctorToken}`)).status, 404)
+
+    const approved = await request(app)
+      .post(`/api/ai/consultation-summaries/${created.body.summary.id}/approve`)
+      .set('Authorization', `Bearer ${f.doctorToken}`)
+    assert.equal(approved.status, 200)
+    const approvedView = await doctorGet()
+    assert.equal(approvedView.status, 200)
+    assert.equal(approvedView.body.summary.status, 'approved')
+    assert.ok(approvedView.body.summary.approvedAt)
+
+    const logs = await aiAuditLogModel
+      .find({ toolName: 'consultation_summary_get_doctor_appointment' })
+      .lean()
+    assert.ok(logs.some((log) => log.status === 'ok' && log.resultSummary?.visibility === 'doctor_full'))
+    assert.ok(logs.some((log) => log.status === 'validation_error'))
+    const logsText = JSON.stringify(logs)
+    assert.equal(logsText.includes(VALID_SUMMARY.patientSummary), false)
+    assert.equal(logsText.includes('Itchy rash'), false)
+  })
+
   it('supports discarding a draft and returning 503 for all summary routes when AI is disabled', async () => {
     const f = await createFixtures()
     const provider = makeProvider([JSON.stringify(VALID_SUMMARY)])

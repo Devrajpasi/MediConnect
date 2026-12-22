@@ -371,6 +371,47 @@ export const getSummaryById = async ({ id, user, session }) => {
   }
 }
 
+export const getDoctorSummaryByAppointment = async ({
+  appointmentId,
+  doctorProfile,
+  session
+}) => {
+  const startedAt = Date.now()
+  const args = { appointmentId: String(appointmentId) }
+
+  try {
+    const appointment = await appointmentModel
+      .findOne({ _id: appointmentId, doctor: doctorProfile._id })
+      .select('_id')
+      .lean()
+    if (!appointment) throw new AppError(404, 'Summary not found')
+
+    const doc = await aiConsultationSummaryModel
+      .findOne({ appointment: appointment._id, doctor: doctorProfile._id })
+      .lean()
+    if (!doc) throw new AppError(404, 'Summary not found')
+
+    await auditAction(session, {
+      toolName: 'consultation_summary_get_doctor_appointment',
+      status: 'ok',
+      args,
+      resultSummary: { found: true, status: doc.status, visibility: 'doctor_full' },
+      durationMs: Date.now() - startedAt
+    })
+
+    return serializeDoctorSummary(doc)
+  } catch (error) {
+    await auditAction(session, {
+      toolName: 'consultation_summary_get_doctor_appointment',
+      status: auditFailureStatus(error),
+      args,
+      errorMessage: error?.message || 'Summary not found',
+      durationMs: Date.now() - startedAt
+    })
+    throw error
+  }
+}
+
 export const getApprovedSummaryByAppointment = async ({ appointmentId, user, session }) => {
   const startedAt = Date.now()
   const args = { appointmentId: String(appointmentId) }
