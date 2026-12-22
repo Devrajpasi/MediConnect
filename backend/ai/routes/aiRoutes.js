@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { asyncHandler } from '../../utils/AppError.js'
+import { allowRoles, protect, requireApprovedDoctor } from '../../middlewares/authMiddleware.js'
 import { getAiConfig, getPublicAiConfig } from '../config.js'
 import { createLlmProvider } from '../providers/index.js'
 import { createApiClient } from '../tools/apiClient.js'
@@ -7,15 +8,27 @@ import { runPatientAgent } from '../agents/orchestrator.js'
 import { runSymptomTriage } from '../genai/symptomTriage.js'
 import { confirmPendingAction, rejectPendingAction } from '../services/confirmationService.js'
 import {
+  attachRequestId,
   createAiRateLimiter,
   createRequireAiEnabled,
-  requirePatientAi
+  extractBearerToken
 } from '../middlewares/aiGuard.js'
 import {
   validateChatBody,
   validateConfirmationIdParam,
+  validateObjectIdParam,
+  validateSummaryNotesBody,
+  validateSummaryPatchBody,
   validateTriageBody
 } from '../middlewares/aiValidation.js'
+import {
+  approveDraftSummary,
+  discardDraftSummary,
+  editDraftSummary,
+  getApprovedSummaryByAppointment,
+  getSummaryById,
+  summarizeConsultation
+} from '../services/consultationSummaryService.js'
 
 export const createAiRouter = ({
   getConfig = getAiConfig,
@@ -36,8 +49,108 @@ export const createAiRouter = ({
     })
   })
 
-  router.use(...requirePatientAi)
-  router.use(rateLimiter)
+  // Shared authentication, request id and rate limiting for all protected AI routes.
+  router.use(protect, extractBearerToken, attachRequestId, rateLimiter)
+
+  const doctorAi = [allowRoles('doctor'), requireApprovedDoctor]
+  const sessionFrom = (req) => ({
+    userId: req.user._id,
+    role: req.user.role,
+    requestId: req.aiRequestId
+  })
+
+  router.post(
+    '/consultations/:appointmentId/summarize',
+    ...doctorAi,
+    validateObjectIdParam('appointmentId', 'appointment identifier'),
+    validateSummaryNotesBody,
+    asyncHandler(async (req, res) => {
+      const provider = providerFactory(getConfig())
+      const summary = await summarizeConsultation({
+        appointmentId: req.params.appointmentId,
+        notes: req.validatedAiBody.notes,
+        doctorProfile: req.doctorProfile,
+        doctorUser: req.user,
+        session: sessionFrom(req),
+        provider
+      })
+      res.status(201).json({ success: true, summary })
+    })
+  )
+
+  router.get(
+    '/consultation-summaries/:id',
+    validateObjectIdParam('id', 'summary identifier'),
+    asyncHandler(async (req, res) => {
+      const summary = await getSummaryById({
+        id: req.params.id,
+        user: req.user,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, summary })
+    })
+  )
+
+  router.patch(
+    '/consultation-summaries/:id',
+    ...doctorAi,
+    validateObjectIdParam('id', 'summary identifier'),
+    validateSummaryPatchBody,
+    asyncHandler(async (req, res) => {
+      const summary = await editDraftSummary({
+        id: req.params.id,
+        updates: req.validatedAiBody.updates,
+        doctorProfile: req.doctorProfile,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, summary })
+    })
+  )
+
+  router.post(
+    '/consultation-summaries/:id/approve',
+    ...doctorAi,
+    validateObjectIdParam('id', 'summary identifier'),
+    asyncHandler(async (req, res) => {
+      const summary = await approveDraftSummary({
+        id: req.params.id,
+        doctorProfile: req.doctorProfile,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, summary })
+    })
+  )
+
+  router.post(
+    '/consultation-summaries/:id/discard',
+    ...doctorAi,
+    validateObjectIdParam('id', 'summary identifier'),
+    asyncHandler(async (req, res) => {
+      const result = await discardDraftSummary({
+        id: req.params.id,
+        doctorProfile: req.doctorProfile,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, ...result })
+    })
+  )
+
+  // Patient read-by-appointment: returns only approved, patient-visible fields.
+  router.get(
+    '/consultations/:appointmentId/summary',
+    validateObjectIdParam('appointmentId', 'appointment identifier'),
+    asyncHandler(async (req, res) => {
+      const summary = await getApprovedSummaryByAppointment({
+        appointmentId: req.params.appointmentId,
+        user: req.user,
+        session: sessionFrom(req)
+      })
+      res.json({ success: true, summary })
+    })
+  )
+
+  // Existing patient-only routes remain strictly patient gated.
+  router.use(allowRoles('patient'))
 
   router.post(
     '/chat',
