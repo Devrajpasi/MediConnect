@@ -4,6 +4,7 @@ import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
 import { SPECIALITIES } from '../utils/constants'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncStates'
+import { ConsultationSummaryPanel } from '../ai/ConsultationSummaryPanel'
 
 const EMPTY_ADDRESS = { line1: '', line2: '', city: '', state: '', pincode: '' }
 
@@ -368,6 +369,7 @@ const DoctorDashboard = () => {
                           ) : (
                             <p className='text-center text-xs text-gray-400'>No actions available</p>
                           )}
+                          <ConsultationSummaryPanel appointmentId={appointment.id} status={appointment.status} />
                         </div>
                       </article>
                     ))}

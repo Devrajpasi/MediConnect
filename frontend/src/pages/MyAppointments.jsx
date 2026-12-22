@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncStates'
+import { ApprovedConsultationSummary } from '../ai/ConsultationSummaryPanel'
 
 const statusStyles = {
   booked: 'bg-green-50 text-green-700',
@@ -135,6 +136,7 @@ const MyAppointments = () => {
                         {appointment.status === 'cancelled' ? 'Cancelled' : 'Appointment closed'}
                       </p>
                     )}
+                    <ApprovedConsultationSummary appointmentId={appointment.id} status={appointment.status} />
                   </div>
                 </article>
               )
