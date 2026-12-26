@@ -67,7 +67,15 @@ export const getAiConfig = () => {
       slotMinutes,
       maxBookingDays
     },
-    internalApiUrl
+    internalApiUrl,
+    embedding: {
+      // Never hardcode an embedding model; configured through EMBEDDING_MODEL.
+      model: String(process.env.EMBEDDING_MODEL || '').trim(),
+      dimension: parsePositiveInt(process.env.AI_EMBEDDING_DIMENSION, 768, {
+        min: 128,
+        max: 3072
+      })
+    }
   }
 }
 

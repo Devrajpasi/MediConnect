@@ -1,6 +1,42 @@
 import { AppError } from '../../utils/AppError.js'
+import { LAB_EMBEDDING_BATCH_SIZE } from '../middlewares/labValidation.js'
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
+const MAX_EMBEDDING_RETRIES = 3
+const EMBEDDING_RETRY_BASE_MS = 500
+
+const EMBEDDING_TASK_TYPES = new Set([
+  'RETRIEVAL_DOCUMENT',
+  'RETRIEVAL_QUERY',
+  'QUESTION_ANSWERING',
+  'SEMANTIC_SIMILARITY'
+])
+
+// MRL embeddings can be truncated to a smaller prefix (default 768).
+// Always L2-normalize after truncation so cosine ranking stays consistent.
+export const normalizeEmbedding = (values, dimension) => {
+  if (!Array.isArray(values) || !values.length) {
+    throw new AppError(502, 'AI provider returned an invalid embedding')
+  }
+  const truncated = values.slice(0, dimension)
+  const norm = Math.sqrt(truncated.reduce((sum, value) => sum + value * value, 0))
+  if (!Number.isFinite(norm) || norm === 0) {
+    throw new AppError(502, 'AI provider returned an invalid embedding')
+  }
+  return truncated.map((value) => value / norm)
+}
+
+// Free Gemini tier may use prompts to improve Google products; use only fake data there.
+const embedTextForModel = (text, { embeddingModel, taskType, title }) => {
+  if (embeddingModel.startsWith('gemini-embedding-2')) {
+    // Embeddings 2 does not support taskType; it uses task prefixes in the text.
+    if (taskType === 'RETRIEVAL_DOCUMENT') {
+      return `title: ${title || 'none'} | text: ${text}`
+    }
+    return `task: question answering | query: ${text}`
+  }
+  return text
+}
 
 const redactSecret = (text, secret) => {
   let output = String(text || '')
@@ -99,7 +135,9 @@ const normalizeGeminiResponse = (data) => {
   }
 }
 
-export const createGeminiProvider = (config, { fetchImpl = fetch } = {}) => {
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export const createGeminiProvider = (config, { fetchImpl = fetch, sleep = defaultSleep } = {}) => {
   const apiKey = config?.keys?.gemini
   const model = config?.model
   const timeoutMs = config?.timeoutMs || 20000
@@ -187,9 +225,111 @@ export const createGeminiProvider = (config, { fetchImpl = fetch } = {}) => {
     return normalizeGeminiResponse(data)
   }
 
+  const embedTexts = async (texts, {
+    taskType = 'RETRIEVAL_DOCUMENT',
+    title,
+    batchSize = LAB_EMBEDDING_BATCH_SIZE
+  } = {}) => {
+    const embeddingModel = config?.embedding?.model
+    const dimension = config?.embedding?.dimension || 768
+
+    if (!embeddingModel) {
+      throw new AppError(503, 'Embedding model is not configured on the server (set EMBEDDING_MODEL)')
+    }
+    if (!EMBEDDING_TASK_TYPES.has(taskType)) {
+      throw new AppError(400, 'Unsupported embedding task type')
+    }
+    if (!Array.isArray(texts) || !texts.length) return []
+
+    // API key stays in the header only; URLs and keys are never logged.
+    const embeddingEndpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(embeddingModel)}:batchEmbedContents`
+
+    const embedBatch = async (batch) => {
+      const useTaskType = !embeddingModel.startsWith('gemini-embedding-2')
+      const body = {
+        requests: batch.map((text) => ({
+          model: `models/${embeddingModel}`,
+          content: {
+            parts: [{ text: embedTextForModel(text, { embeddingModel, taskType, title }) }]
+          },
+          embedContentConfig: {
+            ...(useTaskType ? { taskType } : {}),
+            outputDimensionality: dimension,
+            autoTruncate: true
+          }
+        }))
+      }
+
+      for (let attempt = 0; attempt < MAX_EMBEDDING_RETRIES; attempt += 1) {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), timeoutMs)
+        let response
+        try {
+          response = await fetchImpl(embeddingEndpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal
+          })
+        } catch (error) {
+          if (error?.name === 'AbortError') {
+            throw new AppError(504, 'Embedding request timed out')
+          }
+          throw new AppError(502, 'Unable to reach embedding provider')
+        } finally {
+          clearTimeout(timer)
+        }
+
+        if (response.status === 429 && attempt < MAX_EMBEDDING_RETRIES - 1) {
+          await sleep(EMBEDDING_RETRY_BASE_MS * (2 ** attempt))
+          continue
+        }
+
+        if (!response.ok) {
+          let upstreamReason = ''
+          try {
+            const errorJson = await response.json()
+            upstreamReason = redactSecret(errorJson?.error?.status || '', apiKey)
+          } catch {
+            // Ignore unparseable error bodies.
+          }
+          const statusSuffix = upstreamReason ? ` (${upstreamReason})` : ''
+          throw new AppError(
+            response.status === 429 ? 429 : 502,
+            `Embedding provider returned an error (HTTP ${response.status})${statusSuffix}`
+          )
+        }
+
+        let data
+        try {
+          data = await response.json()
+        } catch {
+          throw new AppError(502, 'Embedding provider returned an invalid response')
+        }
+        if (!Array.isArray(data?.embeddings) || data.embeddings.length !== batch.length) {
+          throw new AppError(502, 'Embedding provider returned an invalid response')
+        }
+        return data.embeddings.map((entry) => normalizeEmbedding(entry?.values, dimension))
+      }
+
+      throw new AppError(429, 'Embedding provider rate limit reached; try again shortly')
+    }
+
+    const results = []
+    for (let index = 0; index < texts.length; index += batchSize) {
+      const batch = texts.slice(index, index + batchSize)
+      results.push(...(await embedBatch(batch)))
+    }
+    return results
+  }
+
   return {
     name: 'gemini',
     model,
-    generate
+    generate,
+    embedTexts
   }
 }

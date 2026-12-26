@@ -30,14 +30,27 @@ import {
   getSummaryById,
   summarizeConsultation
 } from '../services/consultationSummaryService.js'
+import {
+  createLabUploadMiddleware,
+  handleLabUploadError,
+  validateLabDocumentIdParam,
+  validateLabUpload
+} from '../middlewares/labValidation.js'
+import {
+  deleteLabDocument,
+  ingestLabDocument,
+  listLabDocuments
+} from '../services/labIngestionService.js'
 
 export const createAiRouter = ({
   getConfig = getAiConfig,
   providerFactory = createLlmProvider,
-  apiClientFactory = createApiClient
+  apiClientFactory = createApiClient,
+  labDeps = {}
 } = {}) => {
   const router = Router()
   const rateLimiter = createAiRateLimiter({ getConfig })
+  const labUpload = createLabUploadMiddleware()
   // Read-only summary GETs use an independent bucket so browsing summaries never
   // consumes the patient's chat/confirmation rate-limit allowance.
   const summaryReadLimiter = createAiRateLimiter({ getConfig, scope: 'summary-read' })
@@ -168,6 +181,49 @@ export const createAiRouter = ({
         session: sessionFrom(req)
       })
       res.json({ success: true, summary })
+    })
+  )
+
+  // Patient lab report routes: explicit patient role check + main rate-limit bucket.
+  const patientLabAi = [allowRoles('patient'), rateLimiter]
+
+  router.get('/lab-documents', ...patientLabAi, asyncHandler(async (req, res) => {
+    const documents = await listLabDocuments({ user: req.user })
+    res.json({ success: true, documents })
+  }))
+
+  router.post(
+    '/lab-documents',
+    ...patientLabAi,
+    (req, res, next) => labUpload(req, res, (error) =>
+      error ? handleLabUploadError(error, req, res, next) : next()
+    ),
+    validateLabUpload,
+    asyncHandler(async (req, res) => {
+      const provider = providerFactory(getConfig())
+      const document = await ingestLabDocument({
+        ...req.validatedLabUpload,
+        user: req.user,
+        session: sessionFrom(req),
+        provider,
+        deps: labDeps
+      })
+      res.status(201).json({ success: true, document })
+    })
+  )
+
+  router.delete(
+    '/lab-documents/:id',
+    ...patientLabAi,
+    validateLabDocumentIdParam(),
+    asyncHandler(async (req, res) => {
+      const result = await deleteLabDocument({
+        id: req.params.id,
+        user: req.user,
+        session: sessionFrom(req),
+        deps: labDeps
+      })
+      res.json({ success: true, ...result })
     })
   )
 
