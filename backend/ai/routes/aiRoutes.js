@@ -33,6 +33,7 @@ import {
 import {
   createLabUploadMiddleware,
   handleLabUploadError,
+  validateLabAskBody,
   validateLabDocumentIdParam,
   validateLabUpload
 } from '../middlewares/labValidation.js'
@@ -41,6 +42,7 @@ import {
   ingestLabDocument,
   listLabDocuments
 } from '../services/labIngestionService.js'
+import { askLabReports } from '../services/labQueryService.js'
 
 export const createAiRouter = ({
   getConfig = getAiConfig,
@@ -221,6 +223,27 @@ export const createAiRouter = ({
         id: req.params.id,
         user: req.user,
         session: sessionFrom(req),
+        deps: labDeps
+      })
+      res.json({ success: true, ...result })
+    })
+  )
+
+  // Doctor lab-report query: approved doctor + non-cancelled appointment with the
+  // chunk owner; no patient or doctor IDs in the request body. Main rate-limit bucket.
+  router.post(
+    '/consultations/:appointmentId/lab-ask',
+    ...doctorAi,
+    validateObjectIdParam('appointmentId', 'appointment identifier'),
+    validateLabAskBody,
+    asyncHandler(async (req, res) => {
+      const provider = providerFactory(getConfig())
+      const result = await askLabReports({
+        appointmentId: req.params.appointmentId,
+        question: req.validatedLabBody.question,
+        doctorProfile: req.doctorProfile,
+        session: sessionFrom(req),
+        provider,
         deps: labDeps
       })
       res.json({ success: true, ...result })

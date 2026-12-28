@@ -12,6 +12,9 @@ export const MAX_LAB_FILENAME_LENGTH = 180
 export const LAB_CHUNK_SIZE = 800
 export const LAB_CHUNK_OVERLAP = 100
 export const LAB_EMBEDDING_BATCH_SIZE = 16
+export const MAX_LAB_TOP_K = 6
+export const MAX_LAB_ANSWER_LENGTH = 2000
+export const MAX_LAB_CITATIONS = 10
 export const LAB_PDF_MAGIC = '%PDF-'
 
 export const validateLabDocumentIdParam = () =>
