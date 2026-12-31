@@ -12,6 +12,7 @@ import appointmentRouter from './routes/appointmentRoutes.js'
 import doctorDashboardRouter from './routes/doctorDashboardRoutes.js'
 import adminRouter from './routes/adminroute.js'
 import notificationRouter from './routes/notificationRoutes.js'
+import uploadRouter from './routes/uploadRoutes.js'
 import aiRouter from './ai/index.js'
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js'
 
@@ -23,11 +24,12 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .map((origin) => origin.trim())
   .filter(Boolean)
 
+const corsOptions = allowedOrigins.includes('*')
+  ? { origin: true, credentials: false }
+  : { origin: allowedOrigins, credentials: true }
+
 app.use(express.json({ limit: '1mb' }))
-app.use(cors({
-  origin: allowedOrigins.includes('*') ? true : allowedOrigins,
-  credentials: true
-}))
+app.use(cors(corsOptions))
 
 app.get('/health', (req, res) => {
   res.json({ success: true, status: 'ok', uptime: process.uptime() })
@@ -41,6 +43,7 @@ app.use('/api/appointments', appointmentRouter)
 app.use('/api/doctor-dashboard', doctorDashboardRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/notifications', notificationRouter)
+app.use('/api/upload', uploadRouter)
 app.use('/api/ai', aiRouter)
 
 app.use(notFound)
