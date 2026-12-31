@@ -7,6 +7,10 @@ export const setupTestDB = async () => {
   process.env.NODE_ENV = 'test'
   process.env.JWT_SECRET = 'test-only-secret-not-for-production'
   process.env.JWT_EXPIRES_IN = '1h'
+  // The suite issues many auth requests from one IP; keep the real limits
+  // covered by authRateLimit.test.js instead of tripping them here.
+  process.env.AUTH_LOGIN_RATE_LIMIT_MAX_REQUESTS = '10000'
+  process.env.AUTH_REGISTER_RATE_LIMIT_MAX_REQUESTS = '10000'
 
   mongod = await MongoMemoryServer.create()
   process.env.MONGODB_URI = mongod.getUri()
