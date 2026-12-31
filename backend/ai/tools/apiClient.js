@@ -63,12 +63,7 @@ export const createApiClient = ({
       clearTimeout(timer)
     }
 
-    let data = null
-    try {
-      data = await response.json()
-    } catch {
-      data = null
-    }
+    const data = await response.json().catch(() => null)
 
     if (!response.ok) {
       throw new AppError(

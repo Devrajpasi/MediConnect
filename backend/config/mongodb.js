@@ -19,7 +19,8 @@ const connectDB = async (uri = process.env.MONGODB_URI) => {
   } catch (error) {
     throw new Error(
       `Could not connect to MongoDB at ${redactUri(uri)}: ${error.message}. ` +
-      'Check the hostname, credentials, IP allowlist and network access.'
+      'Check the hostname, credentials, IP allowlist and network access.',
+      { cause: error }
     )
   }
 }

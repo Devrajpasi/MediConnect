@@ -18,7 +18,9 @@ Errors use a consistent shape:
 }
 ```
 
-`details` is optional. Validation errors return `400`, authentication failures `401`, RBAC failures `403`, missing resources `404`, conflicts `409`, retired endpoints `410`, and unavailable optional services `503`.
+`details` is optional. Validation errors return `400`, authentication failures `401`, RBAC failures `403`, missing resources `404`, conflicts `409`, retired endpoints `410`, rate limiting `429` (with a `Retry-After` header), and unavailable optional services `503`.
+
+`POST /api/auth/register` and `POST /api/auth/login` are rate limited per IP (login is additionally keyed by email): 20 and 10 requests per 15 minutes by default, configurable via `AUTH_REGISTER_RATE_LIMIT_*` and `AUTH_LOGIN_RATE_LIMIT_*`.
 
 ## Authentication
 

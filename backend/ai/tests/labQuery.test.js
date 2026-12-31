@@ -488,7 +488,7 @@ describe('Doctor lab-report query (Commit B, mocked provider and embeddings, no 
     })
 
     const provider = makeProvider({
-      answerFn: ({ messages }) => JSON.stringify({
+      answerFn: () => JSON.stringify({
         found: true,
         answer: 'FAKE ANSWER: 13.2 g/dL (Reference range: 12.0 - 15.5 g/dL)',
         citations: [{

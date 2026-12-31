@@ -4,7 +4,7 @@ export const notFound = (req, res, next) => {
   next(new AppError(404, `Route ${req.method} ${req.originalUrl} was not found`))
 }
 
-export const errorHandler = (error, req, res, next) => {
+export const errorHandler = (error, req, res, _next) => {
   let statusCode = error.statusCode || 500
   let message = error.isOperational ? error.message : 'Something went wrong on our side'
   let details = error.details

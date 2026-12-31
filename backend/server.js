@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import 'dotenv/config'
@@ -28,6 +29,7 @@ const corsOptions = allowedOrigins.includes('*')
   ? { origin: true, credentials: false }
   : { origin: allowedOrigins, credentials: true }
 
+app.use(helmet())
 app.use(express.json({ limit: '1mb' }))
 app.use(cors(corsOptions))
 

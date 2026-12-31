@@ -98,7 +98,7 @@ export const retrieveTopLabChunks = async ({
 
   // Never expose embeddings to the answer generator or caller.
   return {
-    chunks: ranked.map(({ embedding, ...chunk }) => chunk),
+    chunks: ranked.map(({ embedding: _embedding, ...chunk }) => chunk),
     scannedCount: storedChunks.length
   }
 }
