@@ -141,7 +141,7 @@ cd backend && npm test
 cd ../frontend && npm run lint && npm run build
 ```
 
-Current results: **72/72 backend tests pass**, lint is clean, production build succeeds, and `npm audit` reports **0 vulnerabilities** in the backend.
+Current results: **124/124 backend tests pass** (core + AI suites), backend and frontend lint are clean, the production build succeeds, and `npm audit` reports **0 vulnerabilities** in the backend.
 
 Detailed references:
 
