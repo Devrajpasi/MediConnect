@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import appointmentModel from '../models/appointmentModel.js'
 import doctorModel from '../models/doctorModel.js'
+import userModel from '../models/userModel.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { safeCreateNotifications } from '../utils/notifications.js'
 import { assertValid, validateBooking } from '../utils/validation.js'
@@ -38,6 +39,12 @@ export const createAppointment = asyncHandler(async (req, res) => {
 
   if (!doctor) throw new AppError(404, 'Doctor not found')
   if (!doctor.available) throw new AppError(400, 'This doctor is not currently accepting appointments')
+
+  if (!doctor.user) throw new AppError(400, 'This doctor is not currently accepting appointments')
+  const doctorUser = await userModel.findById(doctor.user).select('isActive role').lean()
+  if (!doctorUser || doctorUser.role !== 'doctor' || !doctorUser.isActive) {
+    throw new AppError(400, 'This doctor is not currently accepting appointments')
+  }
 
   const start = new Date(slotStart)
   if (await findBookedAppointment(doctor._id, start)) {

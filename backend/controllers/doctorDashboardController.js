@@ -47,35 +47,78 @@ export const getDashboard = asyncHandler(async (req, res) => {
   })
 })
 
+const normalizeText = (value) => String(value ?? '').trim()
+const normalizeAddress = (address = {}) => ({
+  line1: normalizeText(address.line1),
+  line2: normalizeText(address.line2),
+  city: normalizeText(address.city),
+  state: normalizeText(address.state),
+  pincode: normalizeText(address.pincode)
+})
+const addressesEqual = (a = {}, b = {}) => {
+  const left = normalizeAddress(a)
+  const right = normalizeAddress(b)
+  return Object.keys(left).every((key) => left[key] === right[key])
+}
+
 export const updateDashboardProfile = asyncHandler(async (req, res) => {
   assertValid(validateDoctorProfileUpdate(req.body))
 
   const updates = {}
-  const fields = ['name', 'speciality', 'degree', 'experience', 'about', 'fee', 'address']
+  const fields = ['name', 'speciality', 'degree', 'experience', 'about', 'fee', 'address', 'image']
   fields.forEach((field) => {
     if (req.body[field] !== undefined) updates[field] = req.body[field]
   })
 
-  if (updates.name) updates.name = String(updates.name).trim()
-  if (updates.degree) updates.degree = String(updates.degree).trim()
-  if (updates.experience) updates.experience = String(updates.experience).trim()
-  if (updates.about) updates.about = String(updates.about).trim()
+  if (updates.name) updates.name = normalizeText(updates.name)
+  if (updates.degree) updates.degree = normalizeText(updates.degree)
+  if (updates.experience) updates.experience = normalizeText(updates.experience)
+  if (updates.about) updates.about = normalizeText(updates.about)
   if (updates.fee !== undefined) updates.fee = Number(updates.fee)
+  if (updates.address !== undefined) updates.address = normalizeAddress(updates.address)
+  if (updates.image !== undefined) updates.image = normalizeText(updates.image)
+
+  const current = req.doctorProfile
+  const criticalChanged = (
+    (updates.name !== undefined && updates.name !== normalizeText(current.name)) ||
+    (updates.speciality !== undefined && updates.speciality !== current.speciality) ||
+    (updates.degree !== undefined && updates.degree !== normalizeText(current.degree)) ||
+    (updates.experience !== undefined && updates.experience !== normalizeText(current.experience)) ||
+    (updates.about !== undefined && updates.about !== normalizeText(current.about)) ||
+    (updates.fee !== undefined && Number(updates.fee) !== Number(current.fee)) ||
+    (updates.address !== undefined && !addressesEqual(updates.address, current.address || {}))
+  )
+
+  const requiresReverification = criticalChanged && current.verification?.status === 'approved'
+  const updateDoc = { $set: updates }
+
+  if (requiresReverification) {
+    updates.available = false
+    updates['verification.status'] = 'pending'
+    updates['verification.notes'] = 'Profile changes require re-verification.'
+    updateDoc.$unset = { 'verification.reviewedBy': '', 'verification.reviewedAt': '' }
+  }
 
   const doctor = await doctorModel
-    .findByIdAndUpdate(req.doctorProfile._id, { $set: updates }, { returnDocument: 'after', runValidators: true })
+    .findByIdAndUpdate(req.doctorProfile._id, updateDoc, { returnDocument: 'after', runValidators: true })
 
   if (!doctor) throw new AppError(404, 'Doctor profile not found')
 
-  if (updates.name) {
-    await userModel.findByIdAndUpdate(req.user._id, { $set: { name: updates.name } })
+  const userUpdates = {}
+  if (updates.name) userUpdates.name = updates.name
+  if (updates.image) userUpdates.image = updates.image
+
+  if (Object.keys(userUpdates).length) {
+    await userModel.findByIdAndUpdate(req.user._id, { $set: userUpdates })
   }
 
   const user = await userModel.findById(req.user._id)
 
   res.json({
     success: true,
-    message: 'Profile updated successfully',
+    message: requiresReverification
+      ? 'Profile updated and submitted for re-verification'
+      : 'Profile updated successfully',
     doctor: serializeProfile(doctor, user),
     user: publicUser(user)
   })
@@ -175,6 +218,9 @@ export const updateAppointmentStatus = asyncHandler(async (req, res) => {
   if (!appointment) throw new AppError(404, 'Appointment not found')
   if (appointment.status !== 'booked') {
     throw new AppError(400, 'Only active appointments can be updated')
+  }
+  if (status === 'cancelled' && appointment.slotStart <= new Date()) {
+    throw new AppError(400, 'Past appointments cannot be cancelled')
   }
 
   appointment.status = status

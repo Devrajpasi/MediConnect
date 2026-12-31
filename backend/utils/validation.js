@@ -17,6 +17,12 @@ const hasText = (value, min, max) => {
   return text.length >= min && text.length <= max
 }
 
+const isImageUrl = (value) => (
+  typeof value === 'string' &&
+  value.length <= 2048 &&
+  validator.isURL(value.trim(), { protocols: ['https'], require_protocol: true })
+)
+
 export const assertValid = (errors, message = 'Please check the highlighted fields') => {
   if (errors.length) {
     throw new AppError(400, message, errors)
@@ -114,6 +120,10 @@ export const validateDoctorProfileUpdate = (payload = {}) => {
     }
   }
 
+  if (payload.image !== undefined && !isImageUrl(payload.image)) {
+    errors.push({ field: 'image', message: 'Enter a valid image URL' })
+  }
+
   return errors
 }
 
@@ -140,12 +150,16 @@ export const validateBooking = (payload = {}) => {
     }
   }
 
-  if (!hasText(payload.slotTime, 1, 20)) {
-    errors.push({ field: 'slotTime', message: 'Appointment time label is required' })
+  const slotTime = String(payload.slotTime ?? '').trim()
+  if (!/^(0?[1-9]|1[0-2]):[0-5]\d\s?(AM|PM)$/i.test(slotTime)) {
+    errors.push({ field: 'slotTime', message: 'Use a valid 12-hour time label like 10:30 AM' })
   }
 
-  if (payload.slotDate && !validator.isISO8601(String(payload.slotDate))) {
-    errors.push({ field: 'slotDate', message: 'Enter a valid appointment date' })
+  if (payload.slotDate !== undefined && payload.slotDate !== null && String(payload.slotDate).trim() !== '') {
+    const slotDate = String(payload.slotDate).trim()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(slotDate) || !validator.isISO8601(slotDate, { strict: true })) {
+      errors.push({ field: 'slotDate', message: 'Enter a valid appointment date (YYYY-MM-DD)' })
+    }
   }
 
   if (payload.notes !== undefined && String(payload.notes).length > 500) {
@@ -189,6 +203,10 @@ export const validateProfileUpdate = (payload = {}) => {
         }
       })
     }
+  }
+
+  if (payload.image !== undefined && !isImageUrl(payload.image)) {
+    errors.push({ field: 'image', message: 'Enter a valid image URL' })
   }
 
   return errors

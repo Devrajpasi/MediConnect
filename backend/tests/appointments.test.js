@@ -4,6 +4,7 @@ import request from 'supertest'
 import app from '../server.js'
 import appointmentModel from '../models/appointmentModel.js'
 import doctorModel from '../models/doctorModel.js'
+import userModel from '../models/userModel.js'
 import { clearCollections, setupTestDB, teardownTestDB } from './setup.js'
 
 const patient = {
@@ -53,18 +54,28 @@ const registerPatient = async (payload = patient) => {
   return response.body.token
 }
 
-const createDoctor = async (overrides = {}) => doctorModel.create({
-  name: doctorAccount.name,
-  email: doctorAccount.email,
-  speciality: doctorAccount.speciality,
-  degree: doctorAccount.degree,
-  experience: doctorAccount.experience,
-  about: doctorAccount.about,
-  fee: doctorAccount.fee,
-  available: true,
-  verification: { status: 'approved' },
-  ...overrides
-})
+const createDoctor = async (overrides = {}) => {
+  const user = await userModel.create({
+    name: overrides.name || doctorAccount.name,
+    email: overrides.email || doctorAccount.email,
+    password: 'Doctor123',
+    role: 'doctor',
+    isActive: overrides.isActive ?? true
+  })
+  return doctorModel.create({
+    name: doctorAccount.name,
+    email: doctorAccount.email,
+    speciality: doctorAccount.speciality,
+    degree: doctorAccount.degree,
+    experience: doctorAccount.experience,
+    about: doctorAccount.about,
+    fee: doctorAccount.fee,
+    available: true,
+    verification: { status: 'approved' },
+    user: user._id,
+    ...overrides
+  })
+}
 
 describe('Appointments API', () => {
   let token
@@ -149,6 +160,16 @@ describe('Appointments API', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ doctorId: String(doctor._id), slotStart: 'yesterday', slotTime: '' })
 
+    const badLabel = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...bookingPayload(doctor._id, 2), slotTime: '22:00' })
+
+    const badDate = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...bookingPayload(doctor._id, 3), slotDate: '03/20/2026' })
+
     assert.equal(pastResponse.status, 400)
     assert.equal(unavailableResponse.status, 400)
     assert.equal(pendingResponse.status, 404)
@@ -156,6 +177,21 @@ describe('Appointments API', () => {
     const fields = invalid.body.details.map((item) => item.field)
     assert.ok(fields.includes('slotStart'))
     assert.ok(fields.includes('slotTime'))
+    assert.equal(badLabel.status, 400)
+    assert.ok(badLabel.body.details.some((item) => item.field === 'slotTime'))
+    assert.equal(badDate.status, 400)
+    assert.ok(badDate.body.details.some((item) => item.field === 'slotDate'))
+  })
+
+  it('rejects booking when the doctor linked user is inactive', async () => {
+    const inactiveDoctor = await createDoctor({ email: 'inactive.booking@example.com', isActive: false })
+    const response = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send(bookingPayload(inactiveDoctor._id))
+
+    assert.equal(response.status, 400)
+    assert.equal(response.body.success, false)
   })
 
   it('lists only the signed-in patient appointments with doctor details', async () => {

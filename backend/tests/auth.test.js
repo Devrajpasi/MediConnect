@@ -48,6 +48,26 @@ describe('Auth API and RBAC', () => {
     assert.equal(response.body.status, 'ok')
   })
 
+  it('returns the auth configuration error from login when JWT_SECRET is missing', async () => {
+    await request(app).post('/api/auth/register').send(patient)
+
+    const originalSecret = process.env.JWT_SECRET
+    delete process.env.JWT_SECRET
+    try {
+      const response = await request(app).post('/api/auth/login').send({
+        email: patient.email,
+        password: patient.password
+      })
+
+      assert.equal(response.status, 500)
+      assert.equal(response.body.success, false)
+      assert.equal(response.body.message, 'Authentication is not configured on the server')
+    } finally {
+      if (originalSecret === undefined) delete process.env.JWT_SECRET
+      else process.env.JWT_SECRET = originalSecret
+    }
+  })
+
   it('registers a patient, hashes the password and returns a token', async () => {
     const response = await request(app).post('/api/auth/register').send(patient)
 

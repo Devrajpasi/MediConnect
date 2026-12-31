@@ -15,8 +15,14 @@ export const errorHandler = (error, req, res, next) => {
     details = Object.values(error.errors).map((item) => ({ field: item.path, message: item.message }))
   } else if (error.code === 11000) {
     statusCode = 409
-    message = 'An account with that email already exists'
-    details = Object.keys(error.keyPattern || {}).map((field) => ({ field, message: 'Already in use' }))
+    const fields = Object.keys(error.keyPattern || {})
+    const field = fields[0]
+    message = field === 'email'
+      ? 'An account with that email already exists'
+      : field
+        ? `${field} is already in use`
+        : 'Duplicate value already exists'
+    details = fields.map((key) => ({ field: key, message: 'Already in use' }))
   } else if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
     statusCode = 401
     message = 'Invalid or expired authentication token'

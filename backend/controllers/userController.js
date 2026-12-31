@@ -12,6 +12,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
   if (req.body.gender !== undefined) updates.gender = req.body.gender
   if (req.body.dob !== undefined) updates.dob = req.body.dob || 'Not Selected'
   if (req.body.address !== undefined) updates.address = req.body.address
+  if (req.body.image !== undefined) updates.image = String(req.body.image).trim()
 
   // Email and role are deliberately not editable through this endpoint.
   const user = await userModel

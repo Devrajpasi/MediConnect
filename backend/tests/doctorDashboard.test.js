@@ -120,6 +120,14 @@ describe('Doctor dashboard API', () => {
   })
 
   it('updates the doctor profile and syncs the account name', async () => {
+    const invalid = await request(app)
+      .patch('/api/doctor-dashboard/me')
+      .set('Authorization', `Bearer ${doctor.token}`)
+      .send({ fee: -5 })
+
+    assert.equal(invalid.status, 400)
+    assert.ok(invalid.body.details.some((item) => item.field === 'fee'))
+
     const response = await request(app)
       .patch('/api/doctor-dashboard/me')
       .set('Authorization', `Bearer ${doctor.token}`)
@@ -139,14 +147,32 @@ describe('Doctor dashboard API', () => {
 
     const stored = await doctorModel.findById(doctor.doctor.id)
     assert.equal(stored.fee, 120)
+  })
 
-    const invalid = await request(app)
+  it('resets an approved doctor to pending and hides them after a critical profile edit', async () => {
+    const response = await request(app)
       .patch('/api/doctor-dashboard/me')
       .set('Authorization', `Bearer ${doctor.token}`)
-      .send({ fee: -5 })
+      .send({ fee: 150 })
 
-    assert.equal(invalid.status, 400)
-    assert.ok(invalid.body.details.some((item) => item.field === 'fee'))
+    assert.equal(response.status, 200)
+    assert.equal(response.body.doctor.fee, 150)
+    assert.equal(response.body.doctor.verification.status, 'pending')
+    assert.equal(response.body.doctor.available, false)
+    assert.match(response.body.doctor.verification.notes || '', /re-verification/i)
+
+    const stored = await doctorModel.findById(doctor.doctor.id)
+    assert.equal(stored.verification.status, 'pending')
+    assert.equal(stored.available, false)
+    assert.equal(stored.verification.reviewedBy, undefined)
+    assert.equal(stored.verification.reviewedAt, undefined)
+
+    const publicList = await request(app).get('/api/doctors')
+    assert.equal(publicList.status, 200)
+    assert.ok(publicList.body.doctors.every((item) => item._id !== doctor.doctor.id))
+
+    const single = await request(app).get(`/api/doctors/${doctor.doctor.id}`)
+    assert.equal(single.status, 404)
   })
 
   it('toggles availability with boolean validation', async () => {
@@ -252,5 +278,25 @@ describe('Doctor dashboard API', () => {
       .send({ status: 'booked' })
 
     assert.equal(invalid.status, 400)
+  })
+
+  it('allows completing past appointments but rejects cancelling them', async () => {
+    const pastAppointment = await createAppointment({ doctor, patient, slotStart: pastSlot(1, 0) })
+
+    const cancelPast = await request(app)
+      .patch(`/api/doctor-dashboard/appointments/${pastAppointment._id}/status`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+      .send({ status: 'cancelled' })
+
+    assert.equal(cancelPast.status, 400)
+    assert.match(cancelPast.body.message, /past/i)
+
+    const completePast = await request(app)
+      .patch(`/api/doctor-dashboard/appointments/${pastAppointment._id}/status`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+      .send({ status: 'completed' })
+
+    assert.equal(completePast.status, 200)
+    assert.equal(completePast.body.appointment.status, 'completed')
   })
 })

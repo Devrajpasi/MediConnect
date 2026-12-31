@@ -15,8 +15,9 @@ export const signToken = (user) =>
   })
 
 export const verifyToken = (token) => {
+  const secret = getJwtSecret()
   try {
-    return jwt.verify(token, getJwtSecret())
+    return jwt.verify(token, secret)
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
       throw new AppError(401, 'Your session has expired. Please log in again.')

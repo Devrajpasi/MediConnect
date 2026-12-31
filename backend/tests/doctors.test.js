@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import request from 'supertest'
 import app from '../server.js'
 import doctorModel from '../models/doctorModel.js'
+import userModel from '../models/userModel.js'
 import { clearCollections, setupTestDB, teardownTestDB } from './setup.js'
 
 const baseDoctor = {
@@ -129,5 +130,31 @@ describe('Doctor discovery API', () => {
 
     assert.equal(response.status, 400)
     assert.equal(response.body.success, false)
+  })
+
+  it('hides approved doctors whose linked user account is inactive', async () => {
+    const inactiveUser = await userModel.create({
+      name: 'Dr. Inactive Link',
+      email: 'inactive.link@example.com',
+      password: 'Doctor123',
+      role: 'doctor',
+      isActive: false
+    })
+    const inactiveDoctor = await doctorModel.create({
+      ...baseDoctor,
+      name: 'Dr. Inactive Link',
+      email: 'inactive.link@example.com',
+      user: inactiveUser._id,
+      available: true,
+      verification: { status: 'approved' }
+    })
+
+    const list = await request(app).get('/api/doctors')
+    assert.equal(list.status, 200)
+    assert.equal(list.body.total, 2)
+    assert.ok(list.body.doctors.every((doctor) => String(doctor._id) !== String(inactiveDoctor._id)))
+
+    const single = await request(app).get(`/api/doctors/${inactiveDoctor._id}`)
+    assert.equal(single.status, 404)
   })
 })
