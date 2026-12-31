@@ -18,7 +18,7 @@ Errors use a consistent shape:
 }
 ```
 
-`details` is optional. Validation errors return `400`, authentication failures `401`, RBAC failures `403`, missing resources `404`, conflicts `409`, and retired endpoints `410`.
+`details` is optional. Validation errors return `400`, authentication failures `401`, RBAC failures `403`, missing resources `404`, conflicts `409`, retired endpoints `410`, and unavailable optional services `503`.
 
 ## Authentication
 
@@ -54,6 +54,14 @@ Doctor registration also notifies every active administrator.
 |---|---|---|---|
 | `GET` | `/api/users/me` | Protected | Current profile |
 | `PATCH` | `/api/users/me` | Protected | Update name, phone, gender, DOB, address, image |
+
+## Image uploads
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/upload/image` | Protected | Upload a JPEG, PNG, WebP, or GIF avatar to Cloudinary |
+
+Send a multipart form field named `image` (maximum 5 MB). The response contains `image` (HTTPS URL) and `publicId`; save `image` through `/api/users/me` or `/api/doctor-dashboard/me`. When Cloudinary credentials are absent, the endpoint returns `503` without throwing during server startup.
 
 ## Doctors (public discovery)
 
@@ -95,11 +103,13 @@ Booking notifies both the patient and the doctor. Patient cancellation notifies 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/doctor-dashboard/me` | Approved doctor | Profile and account details |
-| `PATCH` | `/api/doctor-dashboard/me` | Approved doctor | Update practice profile; name syncs to the account |
+| `PATCH` | `/api/doctor-dashboard/me` | Approved doctor | Update practice profile or image; name/image sync to the account |
 | `PATCH` | `/api/doctor-dashboard/availability` | Approved doctor | Toggle `available` |
 | `GET` | `/api/doctor-dashboard/appointments?status=` | Approved doctor | Own appointments with patient details |
 | `GET` | `/api/doctor-dashboard/stats` | Approved doctor | Totals, upcoming, completed, cancelled, earnings |
 | `PATCH` | `/api/doctor-dashboard/appointments/:id/status` | Approved doctor | Set status to `completed` or `cancelled` |
+
+Changing a critical field (`name`, `speciality`, `degree`, `experience`, `about`, `fee`, or `address`) resets an approved doctor to `pending`, disables availability, and requires another admin review. Changing only the image or availability does not trigger re-verification.
 
 Availability body:
 
@@ -120,11 +130,11 @@ Completing or cancelling notifies the patient. Cancelling frees the slot for reb
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/admin/overview` | Admin | Users, doctors, appointments, revenue stats |
-| `GET` | `/api/admin/doctors?status=&search=&limit=` | Admin | Doctor applications and status counts |
+| `GET` | `/api/admin/doctors?status=&search=&page=&limit=` | Admin | Doctor applications, status counts, and pagination |
 | `PATCH` | `/api/admin/doctors/:id/verification` | Admin | Approve or reject with optional notes |
-| `GET` | `/api/admin/users?role=&search=&limit=` | Admin | User accounts |
+| `GET` | `/api/admin/users?role=&search=&page=&limit=` | Admin | User accounts with pagination |
 | `PATCH` | `/api/admin/users/:id/active` | Admin | Deactivate or reactivate an account |
-| `GET` | `/api/admin/appointments?status=&limit=` | Admin | Platform appointments with patient/doctor context |
+| `GET` | `/api/admin/appointments?status=&page=&limit=` | Admin | Platform appointments with patient/doctor context and pagination |
 | `POST` | `/api/admin/add-doctor` | Public | Retired; returns `410` with migration guidance |
 
 Verification body:

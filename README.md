@@ -28,7 +28,7 @@ A secure, API-driven MERN demo where patients discover verified doctors and book
 
 - Node.js **20.19+** and npm
 - A working MongoDB connection string
-- Optional: Cloudinary credentials if you later wire image uploads
+- Cloudinary credentials for profile photo uploads (optional for local startup)
 
 ## Setup
 
@@ -75,6 +75,10 @@ ADMIN_NAME=Platform Administrator
 
 The script creates or updates that admin account. Sign in with it at `/login`; the app redirects admins to `/admin-dashboard`.
 
+### 4. Demo doctors (optional)
+
+Set `DEMO_DOCTOR_PASSWORD` in `backend/.env`, then run `npm run seed:doctors`. This creates six approved, available sample doctors with self-contained placeholder avatars so the public doctor listings are not empty. Existing accounts and doctor profiles are never overwritten; rerunning the script only fills in missing demo profiles.
+
 ## Environment variables
 
 | Variable | Where | Purpose |
@@ -88,7 +92,8 @@ The script creates or updates that admin account. Sign in with it at `/login`; t
 | `ADMIN_EMAIL` | backend | Email used by `npm run seed:admin` |
 | `ADMIN_PASSWORD` | backend | Password used by `npm run seed:admin` |
 | `ADMIN_NAME` | backend | Optional display name for seeded admin |
-| `CLOUDINARY_*` | backend | Optional image-hosting credentials |
+| `DEMO_DOCTOR_PASSWORD` | backend | Password used by `npm run seed:doctors` |
+| `CLOUDINARY_*` | backend | Cloudinary credentials used by profile photo uploads |
 | `VITE_API_URL` | frontend | Base URL of the Express API |
 
 ## User workflows
@@ -98,14 +103,14 @@ The script creates or updates that admin account. Sign in with it at `/login`; t
 - Browse verified, available doctors by speciality and search term
 - View doctor profiles and booked slots
 - Book and cancel appointments
-- Manage profile
+- Manage profile and upload a profile photo
 - Monitor notifications and appointment status
 
 ### Doctor
 - Self-register; profile starts as `pending`
 - Wait for admin verification before appearing in public search
 - Log in to `/doctor-dashboard` once approved
-- Edit practice profile and toggle booking availability
+- Edit practice profile, upload a profile photo, and toggle booking availability
 - View appointments and mark them completed or cancelled
 - Receive notifications for bookings and review decisions
 
@@ -124,6 +129,7 @@ The script creates or updates that admin account. Sign in with it at `/login`; t
 | `npm start` | `backend/` | Start API once |
 | `npm test` | `backend/` | Run the full backend test suite |
 | `npm run seed:admin` | `backend/` | Create/update the seeded admin |
+| `npm run seed:doctors` | `backend/` | Add approved demo doctor profiles |
 | `npm run dev` | `frontend/` | Start Vite dev server |
 | `npm run lint` | `frontend/` | Run ESLint |
 | `npm run build` | `frontend/` | Production build |
@@ -135,7 +141,7 @@ cd backend && npm test
 cd ../frontend && npm run lint && npm run build
 ```
 
-Current results: **53/53 backend tests pass**, lint is clean, production build succeeds, and `npm audit` reports **0 vulnerabilities** in the backend.
+Current results: **72/72 backend tests pass**, lint is clean, production build succeeds, and `npm audit` reports **0 vulnerabilities** in the backend.
 
 Detailed references:
 
@@ -145,11 +151,10 @@ Detailed references:
 ## Known limitations
 
 - Payments are not integrated; consultation fees are displayed and recorded but no charge is made.
-- Image upload/storage is not wired into the mutation APIs; avatars fall back to the bundled placeholder.
+- Profile photos upload to Cloudinary; without credentials the endpoint returns `503` and avatars keep the bundled placeholder.
 - Notifications are in-app only; no email, SMS, or push delivery.
 - JWTs are stateless. Deactivating an account blocks new logins and protected requests once the current token expires.
 - The legacy `POST /api/admin/add-doctor` upload flow is retired and returns `410` with migration guidance.
-- Cloudinary credentials are optional until uploads are implemented.
 
 ## Project structure
 

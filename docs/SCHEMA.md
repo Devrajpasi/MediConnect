@@ -13,7 +13,7 @@ Authentication and identity for every role.
 | `password` | String | Required, bcrypt hash, `select: false` |
 | `role` | String | `patient` / `doctor` / `admin`, default `patient`, indexed |
 | `isActive` | Boolean | Default `true`; inactive users cannot log in or use protected routes |
-| `image` | String | Avatar URL or data URI; empty string uses the frontend fallback |
+| `image` | String | HTTPS avatar URL from `/api/upload/image`; empty string uses the frontend fallback |
 | `address` | Object | `line1`, `line2`, `city`, `state`, `pincode` strings |
 | `gender` | String | `Not Selected` / `Male` / `Female` / `Other` |
 | `dob` | String | Display string |
@@ -29,7 +29,7 @@ Practice profile linked one-to-one to a `users` document.
 | `name` | String | Required, trimmed |
 | `email` | String | Required, unique, lowercased, trimmed |
 | `password` | String | Legacy field from the retired add-doctor flow; `select: false` |
-| `image` | String | Empty string by default |
+| `image` | String | HTTPS profile photo URL; empty string by default |
 | `speciality` | String | One of the six supported specialities |
 | `degree` | String | Required, trimmed |
 | `experience` | String | Required, trimmed |
