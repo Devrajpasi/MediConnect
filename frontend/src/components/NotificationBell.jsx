@@ -26,7 +26,6 @@ const NotificationBell = () => {
   const {
     token,
     getNotifications,
-    getUnreadCount,
     markNotificationRead,
     markAllNotificationsRead
   } = useContext(AppContext)
@@ -47,19 +46,16 @@ const NotificationBell = () => {
 
     setLoading(true)
     try {
-      const [list, count] = await Promise.all([
-        getNotifications({ limit: 20 }),
-        getUnreadCount()
-      ])
+      const list = await getNotifications({ limit: 20 })
       setNotifications(list.notifications || [])
-      setUnread(count.unread || 0)
+      setUnread(list.unread || 0)
       setError('')
     } catch (refreshError) {
       setError(refreshError.message || 'Could not load notifications')
     } finally {
       setLoading(false)
     }
-  }, [token, getNotifications, getUnreadCount])
+  }, [token, getNotifications])
 
   useEffect(() => {
     refresh()
@@ -130,14 +126,14 @@ const NotificationBell = () => {
         onClick={handleOpen}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         aria-expanded={open}
-        className='relative flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-[#5f6FFF]'
+        className='relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand'
       >
         <svg className='h-5 w-5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.7' aria-hidden='true'>
           <path d='M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z' />
           <path d='M10 21h4' />
         </svg>
         {unread > 0 && (
-          <span className='absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white'>
+          <span className='absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white'>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -147,18 +143,18 @@ const NotificationBell = () => {
         <div
           role='dialog'
           aria-label='Notifications'
-          className='absolute right-0 top-full z-40 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white shadow-xl'
+          className='absolute right-0 top-full z-40 mt-2.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_32px_-4px_rgba(15,23,42,0.12)]'
         >
-          <div className='flex items-center justify-between border-b border-gray-100 px-4 py-3'>
+          <div className='flex items-center justify-between border-b border-slate-100 px-4 py-3'>
             <div>
-              <p className='text-sm font-semibold text-neutral-800'>Notifications</p>
-              <p className='text-xs text-gray-500'>{unread ? `${unread} unread` : 'All caught up'}</p>
+              <p className='text-sm font-semibold text-slate-900'>Notifications</p>
+              <p className='text-xs text-slate-500'>{unread ? `${unread} unread` : 'All caught up'}</p>
             </div>
             {unread > 0 && (
               <button
                 type='button'
                 onClick={handleMarkAll}
-                className='text-xs font-medium text-[#5f6FFF] hover:underline'
+                className='text-xs font-medium text-brand hover:underline'
               >
                 Mark all read
               </button>
@@ -167,20 +163,20 @@ const NotificationBell = () => {
 
           <div className='max-h-96 overflow-y-auto'>
             {loading && notifications.length === 0 && (
-              <p className='px-4 py-6 text-center text-xs text-gray-500'>Loading notifications...</p>
+              <p className='px-4 py-6 text-center text-xs text-slate-500'>Loading notifications...</p>
             )}
 
             {!loading && error && (
               <div className='px-4 py-5 text-center'>
-                <p className='text-xs text-red-600' role='alert'>{error}</p>
-                <button type='button' onClick={refresh} className='mt-2 text-xs font-medium text-[#5f6FFF] hover:underline'>
+                <p className='text-xs text-rose-600' role='alert'>{error}</p>
+                <button type='button' onClick={refresh} className='mt-2 text-xs font-medium text-brand hover:underline'>
                   Retry
                 </button>
               </div>
             )}
 
             {!loading && !error && notifications.length === 0 && (
-              <p className='px-4 py-6 text-center text-xs text-gray-500'>
+              <p className='px-4 py-6 text-center text-xs text-slate-500'>
                 You have no notifications yet. Booking updates will appear here.
               </p>
             )}
@@ -190,16 +186,16 @@ const NotificationBell = () => {
                 key={notification.id}
                 type='button'
                 onClick={() => handleItem(notification)}
-                className={`flex w-full gap-3 border-b border-gray-50 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${notification.read ? '' : 'bg-blue-50/40'}`}
+                className={`flex w-full gap-3 border-b border-slate-100/80 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${notification.read ? '' : 'bg-indigo-50/40'}`}
               >
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read ? 'bg-gray-300' : 'bg-[#5f6FFF]'}`} />
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read ? 'bg-slate-300' : 'bg-brand'}`} />
                 <span className='min-w-0 flex-1'>
                   <span className='flex items-center justify-between gap-2'>
-                    <span className='truncate text-xs font-semibold text-neutral-800'>{notification.title}</span>
-                    <span className='shrink-0 text-[10px] text-gray-400'>{formatTime(notification.createdAt)}</span>
+                    <span className='truncate text-xs font-semibold text-slate-900'>{notification.title}</span>
+                    <span className='shrink-0 text-[10px] text-slate-400'>{formatTime(notification.createdAt)}</span>
                   </span>
-                  <span className='mt-0.5 block text-xs text-gray-600'>{notification.message}</span>
-                  <span className='mt-1 block text-[10px] uppercase tracking-wide text-gray-400'>
+                  <span className='mt-0.5 block text-xs text-slate-600'>{notification.message}</span>
+                  <span className='mt-1 block text-[10px] uppercase tracking-wide text-slate-400'>
                     {typeLabels[notification.type] || 'Update'}
                   </span>
                 </span>

@@ -242,7 +242,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
         aria-expanded={open}
         onClick={handleToggle}
         disabled={Boolean(busy)}
-        className='rounded-full border border-[#5f6FFF] px-4 py-2 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+        className='rounded-full border border-[brand] px-4 py-2 text-xs font-medium text-[brand] transition-colors hover:bg-[brand] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
       >
         {open ? 'Hide AI summary' : 'AI consultation summary'}
       </button>
@@ -300,7 +300,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                 onChange={(event) => setNotes(event.target.value)}
                 disabled={Boolean(busy)}
                 placeholder='Paste the clinical notes from this consultation. Names, contact details and addresses are redacted before AI processing.'
-                className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-2 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+                className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-2 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
               />
               <p className='mt-1 text-[11px] text-gray-500'>
                 {notes.length}/{MAX_SUMMARY_NOTES_LENGTH} characters
@@ -309,7 +309,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                 type='button'
                 onClick={handleGenerate}
                 disabled={Boolean(busy) || !notes.trim()}
-                className='mt-2 rounded-full bg-[#5f6FFF] px-4 py-2 text-xs text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+                className='mt-2 rounded-full bg-[brand] px-4 py-2 text-xs text-white transition-colors hover:bg-[brand-hover] disabled:cursor-not-allowed disabled:opacity-60'
               >
                 {busy === 'generate' ? 'Generating...' : 'Generate summary'}
               </button>
@@ -335,7 +335,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                         soapNote: { ...previous.soapNote, [key]: event.target.value }
                       }))}
                       disabled={fieldsDisabled}
-                      className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+                      className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
                     />
                   </label>
                 ))}
@@ -352,7 +352,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                     patientSummary: event.target.value
                   }))}
                   disabled={fieldsDisabled}
-                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
                 />
               </label>
 
@@ -367,7 +367,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                   }))}
                   disabled={fieldsDisabled}
                   placeholder='One instruction per line'
-                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
                 />
                 <span className='text-[11px] text-gray-500'>
                   One per line, up to {MAX_FOLLOW_UP_ITEMS} items of {MAX_FOLLOW_UP_LENGTH} characters.
@@ -385,7 +385,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                   }))}
                   disabled={fieldsDisabled}
                   placeholder='One medication per line'
-                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+                  className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
                 />
                 <span className='text-[11px] text-gray-500'>
                   One per line, up to {MAX_MEDICATION_ITEMS} items of {MAX_MEDICATION_LENGTH} characters.
@@ -397,7 +397,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                   type='button'
                   onClick={handleSave}
                   disabled={Boolean(busy)}
-                  className='rounded-full border border-[#5f6FFF] px-4 py-1.5 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+                  className='rounded-full border border-[brand] px-4 py-1.5 text-xs font-medium text-[brand] transition-colors hover:bg-[brand] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
                 >
                   {busy === 'save' ? 'Saving...' : 'Save changes'}
                 </button>
@@ -405,7 +405,7 @@ export const ConsultationSummaryPanel = ({ appointmentId, status }) => {
                   type='button'
                   onClick={handleApprove}
                   disabled={Boolean(busy)}
-                  className='rounded-full bg-[#5f6FFF] px-4 py-1.5 text-xs text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+                  className='rounded-full bg-[brand] px-4 py-1.5 text-xs text-white transition-colors hover:bg-[brand-hover] disabled:cursor-not-allowed disabled:opacity-60'
                 >
                   {busy === 'approve' ? 'Approving...' : 'Approve'}
                 </button>
@@ -499,7 +499,7 @@ export const ApprovedConsultationSummary = ({ appointmentId, status }) => {
         aria-expanded={open}
         onClick={handleToggle}
         disabled={loading}
-        className='rounded-full border border-[#5f6FFF] px-3 py-1.5 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+        className='rounded-full border border-[brand] px-3 py-1.5 text-xs font-medium text-[brand] transition-colors hover:bg-[brand] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
       >
         {loading ? 'Loading summary...' : open ? 'Hide summary' : 'View summary'}
       </button>

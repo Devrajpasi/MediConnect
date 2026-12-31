@@ -138,7 +138,7 @@ export const LabReportsPanel = () => {
         aria-expanded={open}
         onClick={handleToggle}
         disabled={Boolean(busy)}
-        className='text-sm font-medium uppercase tracking-wide text-neutral-500 transition-colors hover:text-[#5f6FFF] disabled:cursor-not-allowed disabled:opacity-60'
+        className='text-sm font-medium uppercase tracking-wide text-neutral-500 transition-colors hover:text-[brand] disabled:cursor-not-allowed disabled:opacity-60'
       >
         {open ? 'Hide my lab reports' : 'My lab reports'}
       </button>
@@ -152,7 +152,7 @@ export const LabReportsPanel = () => {
           <div className='mt-4 flex flex-wrap items-center gap-3'>
             <label
               htmlFor='lab-report-file'
-              className='cursor-pointer rounded-full bg-[#5f6FFF] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4f5fe0]'
+              className='cursor-pointer rounded-full bg-[brand] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[brand-hover]'
             >
               {busy === 'upload' ? 'Uploading...' : 'Upload PDF'}
             </label>

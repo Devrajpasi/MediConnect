@@ -179,7 +179,7 @@ const AiAssistant = () => {
           type='button'
           onClick={() => setOpen(true)}
           aria-label='Open MediConnect assistant'
-          className='fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#5f6FFF] text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#4f5fe0]'
+          className='fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_10px_25px_rgba(79,70,229,0.35)] transition-transform hover:scale-105 hover:bg-brand-hover'
         >
           <img src={assets.chats_icon} alt='' className='h-6 w-6 invert' />
         </button>
@@ -189,9 +189,9 @@ const AiAssistant = () => {
         role='dialog'
         aria-label='MediConnect assistant'
         aria-hidden={!open}
-        className={`fixed bottom-6 right-6 z-50 h-[min(32rem,calc(100vh-3rem))] w-[calc(100%-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl ${open ? 'flex' : 'hidden'}`}
+        className={`fixed bottom-6 right-6 z-50 h-[min(32rem,calc(100vh-3rem))] w-[calc(100%-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl ${open ? 'flex' : 'hidden'}`}
       >
-          <header className='flex items-center justify-between bg-[#5f6FFF] px-4 py-3 text-white'>
+          <header className='flex items-center justify-between bg-brand px-4 py-3 text-white'>
             <div>
               <p className='text-sm font-semibold'>MediConnect assistant</p>
               <p className='text-xs text-white/80'>Scheduling help, 24/7</p>
@@ -245,7 +245,7 @@ const AiAssistant = () => {
               if (item.kind === 'user') {
                 return (
                   <div key={item.id} className='flex justify-end'>
-                    <p className='max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-[#5f6FFF] px-3 py-2 text-sm text-white'>
+                    <p className='max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-brand px-3.5 py-2 text-sm text-white'>
                       {item.text}
                     </p>
                   </div>
@@ -264,7 +264,7 @@ const AiAssistant = () => {
             {sending && (
               <div className='flex justify-start' role='status' aria-live='polite'>
                 <div className='flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500'>
-                  <span className='h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-[#5f6FFF]' />
+                  <span className='h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-brand' />
                   Checking...
                 </div>
               </div>
@@ -308,12 +308,12 @@ const AiAssistant = () => {
               rows={2}
               placeholder='Ask about doctors or appointments...'
               aria-label='Message the assistant'
-              className='max-h-28 flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-zinc-700 outline-none focus:border-[#5f6FFF]'
+              className='input-field max-h-28 flex-1 resize-none py-2'
             />
             <button
               type='submit'
               disabled={sending || !draft.trim()}
-              className='rounded-full bg-[#5f6FFF] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+              className='btn-primary rounded-full px-4 py-2'
             >
               {sending ? 'Sending...' : 'Send'}
             </button>

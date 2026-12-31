@@ -11,7 +11,12 @@ const RelatedDoctors = ({ docId, speciality }) => {
   const [error, setError] = useState('')
 
   const loadRelated = useCallback(async () => {
-    if (!speciality) return
+    if (!speciality) {
+      setRelDocs([])
+      setError('')
+      setLoading(false)
+      return
+    }
 
     setLoading(true)
     setError('')
@@ -20,7 +25,7 @@ const RelatedDoctors = ({ docId, speciality }) => {
         speciality,
         exclude: docId,
         available: 'true',
-        limit: 5
+        limit: 4
       })
       setRelDocs(data.doctors || [])
     } catch (fetchError) {
@@ -35,34 +40,40 @@ const RelatedDoctors = ({ docId, speciality }) => {
   }, [loadRelated])
 
   return (
-    <div className='my-16 flex flex-col items-center gap-4 text-gray-900 md:mx-10'>
-      <h1 className='text-3xl font-medium'>Related Doctors</h1>
-      <p className='text-center text-sm sm:w-1/3'>
-        Other {speciality || 'specialist'} doctors you can consider.
-      </p>
+    <section className='py-14'>
+      <div className='mx-auto flex max-w-xl flex-col items-center text-center'>
+        <h2 className='font-display text-2xl font-semibold tracking-tight text-slate-900'>
+          Related doctors
+        </h2>
+        <p className='mt-2 text-sm text-slate-500'>
+          Other {speciality || 'specialist'} doctors you can consider.
+        </p>
+      </div>
 
-      <div className='w-full px-3 sm:px-0'>
+      <div className='mt-8'>
         <DoctorGrid
           doctors={relDocs}
           loading={loading}
           error={error}
           onRetry={loadRelated}
-          limit={5}
+          limit={4}
           emptyMessage='No other doctors are available in this speciality right now.'
         />
       </div>
 
-      <button
-        type='button'
-        onClick={() => {
-          navigate(speciality ? `/doctors/${encodeURIComponent(speciality)}` : '/doctors')
-          window.scrollTo(0, 0)
-        }}
-        className='mt-6 rounded-full bg-blue-50 px-12 py-3 text-gray-700 transition-colors hover:bg-blue-100'
-      >
-        More
-      </button>
-    </div>
+      <div className='mt-8 flex justify-center'>
+        <button
+          type='button'
+          onClick={() => {
+            navigate(speciality ? `/doctors/${encodeURIComponent(speciality)}` : '/doctors')
+            window.scrollTo(0, 0)
+          }}
+          className='btn-secondary rounded-full px-8 py-2.5'
+        >
+          View more
+        </button>
+      </div>
+    </section>
   )
 }
 

@@ -51,10 +51,12 @@ const validateForm = (form) => {
 }
 
 const statusStyles = {
-  booked: 'bg-green-50 text-green-700',
-  cancelled: 'bg-red-50 text-red-700',
-  completed: 'bg-gray-100 text-gray-600'
+  booked: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  cancelled: 'border-rose-200 bg-rose-50 text-rose-700',
+  completed: 'border-slate-200 bg-slate-100 text-slate-600'
 }
+
+const statusClass = (status) => statusStyles[status] || 'border-slate-200 bg-slate-100 text-slate-600'
 
 const filters = [
   { key: 'all', label: 'All' },
@@ -74,8 +76,10 @@ const DoctorDashboard = () => {
     user,
     doctorProfile,
     currencySymbol,
+    refreshSession,
     getDoctorDashboard,
     updateDoctorProfile,
+    uploadImage,
     updateDoctorAvailability,
     getDoctorAppointments,
     getDoctorStats,
@@ -98,6 +102,7 @@ const DoctorDashboard = () => {
   const [form, setForm] = useState(() => toForm(doctorProfile))
   const [isEditing, setIsEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [imageSaving, setImageSaving] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
   const [profileError, setProfileError] = useState('')
 
@@ -125,6 +130,19 @@ const DoctorDashboard = () => {
   useEffect(() => {
     if (isApproved) loadDashboard()
   }, [isApproved, loadDashboard])
+
+  // Admin approvals/rejections should appear without a full page reload.
+  useEffect(() => {
+    const syncSession = () => {
+      refreshSession().catch(() => {
+        // Keep the cached verification state if the server is unreachable.
+      })
+    }
+
+    syncSession()
+    window.addEventListener('focus', syncSession)
+    return () => window.removeEventListener('focus', syncSession)
+  }, [refreshSession])
 
   const visibleAppointments = useMemo(() => (
     filter === 'all' ? appointments : appointments.filter((item) => item.status === filter)
@@ -213,16 +231,44 @@ const DoctorDashboard = () => {
     setProfileMessage('')
   }
 
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setImageSaving(true)
+    setProfileError('')
+    setProfileMessage('')
+
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+        throw new Error('Choose a JPEG, PNG, WebP or GIF image.')
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Choose an image smaller than 5 MB.')
+      }
+
+      const image = await uploadImage(file)
+      const data = await updateDoctorProfile({ image })
+      setProfile(data.doctor)
+      setProfileMessage('Profile photo updated.')
+    } catch (uploadError) {
+      setProfileError(uploadError.message || 'Could not upload this photo.')
+    } finally {
+      event.target.value = ''
+      setImageSaving(false)
+    }
+  }
+
   if (!isApproved) {
     const isRejected = verificationStatus === 'rejected'
     return (
       <div className='mx-auto max-w-2xl py-12'>
-        <div className='rounded-xl border border-amber-200 bg-amber-50 p-8 text-center'>
-          <p className='text-xs font-semibold uppercase tracking-wide text-amber-700'>Doctor dashboard</p>
-          <h1 className='mt-2 text-2xl font-semibold text-amber-900'>
+        <div className='rounded-2xl border border-amber-200/80 bg-amber-50/80 p-8 text-center shadow-xs'>
+          <p className='text-xs font-semibold uppercase tracking-wider text-amber-700'>Doctor dashboard</p>
+          <h1 className='mt-2 font-display text-2xl font-semibold text-amber-900'>
             {isRejected ? 'Application not approved' : 'Verification pending'}
           </h1>
-          <p className='mx-auto mt-3 max-w-lg text-sm text-amber-800'>
+          <p className='mx-auto mt-3 max-w-lg text-sm leading-relaxed text-amber-800'>
             {isRejected
               ? 'Your doctor application was not approved. Please contact support if you believe this is a mistake.'
               : 'An admin needs to review your credentials before you can manage appointments. Your profile stays hidden from patients until then.'}
@@ -230,7 +276,7 @@ const DoctorDashboard = () => {
           <button
             type='button'
             onClick={() => navigate('/')}
-            className='mt-6 rounded-full bg-[#5f6FFF] px-8 py-2 text-sm text-white transition-colors hover:bg-[#4f5fe0]'
+            className='btn-primary mt-6 rounded-full px-8 py-2.5'
           >
             Back to home
           </button>
@@ -247,27 +293,29 @@ const DoctorDashboard = () => {
   ]
 
   return (
-    <div className='mx-auto max-w-6xl pb-12'>
-      <header className='mt-10 flex flex-wrap items-end justify-between gap-5'>
+    <div className='mx-auto max-w-6xl py-6 sm:py-8'>
+      <header className='flex flex-wrap items-end justify-between gap-5 border-b border-slate-200/80 pb-6'>
         <div>
-          <p className='text-xs font-semibold uppercase tracking-wide text-[#5f6FFF]'>Doctor workspace</p>
-          <h1 className='mt-1 text-2xl font-semibold text-neutral-800'>Doctor dashboard</h1>
-          <p className='mt-1 text-sm text-gray-500'>
+          <p className='text-xs font-semibold uppercase tracking-wider text-brand'>Doctor workspace</p>
+          <h1 className='mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl'>
+            Doctor dashboard
+          </h1>
+          <p className='mt-1 text-sm text-slate-500'>
             {profile?.speciality || doctorProfile?.speciality} · {user?.email}
           </p>
         </div>
 
         <div className='flex flex-wrap items-center gap-3'>
-          <span className='rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700'>
+          <span className='rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700'>
             Verified
           </span>
-          <label className='flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700'>
+          <label className='flex cursor-pointer items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300'>
             <input
               type='checkbox'
               checked={profile?.available ?? false}
               onChange={handleAvailability}
               disabled={availabilitySaving || loading}
-              className='h-4 w-4 accent-[#5f6FFF] disabled:cursor-not-allowed'
+              className='h-4 w-4 accent-brand disabled:cursor-not-allowed'
             />
             {availabilitySaving ? 'Saving...' : 'Accepting appointments'}
           </label>
@@ -275,12 +323,12 @@ const DoctorDashboard = () => {
       </header>
 
       {availabilityError && (
-        <p className='mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
+        <p className='mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700' role='alert'>
           {availabilityError}
         </p>
       )}
       {actionError && (
-        <p className='mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
+        <p className='mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700' role='alert'>
           {actionError}
         </p>
       )}
@@ -294,23 +342,27 @@ const DoctorDashboard = () => {
           <>
             <section className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4' aria-label='Dashboard statistics'>
               {statCards.map((item) => (
-                <div key={item.label} className='rounded-xl border border-gray-100 bg-white p-5 shadow-sm'>
-                  <p className='text-xs font-medium uppercase tracking-wide text-gray-500'>{item.label}</p>
-                  <p className='mt-2 text-2xl font-semibold text-neutral-800'>{item.value}</p>
+                <div key={item.label} className='surface-card p-5'>
+                  <p className='text-xs font-medium uppercase tracking-wider text-slate-500'>{item.label}</p>
+                  <p className='mt-2 font-display text-2xl font-semibold text-slate-900'>{item.value}</p>
                 </div>
               ))}
             </section>
 
             <section className='mt-10'>
               <div className='flex flex-wrap items-center justify-between gap-3'>
-                <h2 className='text-lg font-semibold text-neutral-800'>Appointments</h2>
-                <div className='flex flex-wrap gap-2' role='group' aria-label='Filter appointments'>
+                <h2 className='font-display text-lg font-semibold text-slate-900'>Appointments</h2>
+                <div className='flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1' role='group' aria-label='Filter appointments'>
                   {filters.map((item) => (
                     <button
                       key={item.key}
                       type='button'
                       onClick={() => setFilter(item.key)}
-                      className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${filter === item.key ? 'border-[#5f6FFF] bg-[#5f6FFF] text-white' : 'border-gray-200 text-gray-600 hover:border-[#5f6FFF]'}`}
+                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
+                        filter === item.key
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
                     >
                       {item.label}
                     </button>
@@ -326,25 +378,31 @@ const DoctorDashboard = () => {
                     {visibleAppointments.map((appointment) => (
                       <article
                         key={appointment.id}
-                        className='grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-[80px_1fr_auto]'
+                        className='surface-card grid gap-4 p-5 sm:grid-cols-[72px_1fr_auto]'
                       >
                         <img
-                          className='h-20 w-20 rounded-full bg-blue-50 object-cover'
+                          className='h-18 w-18 rounded-2xl bg-indigo-50/70 object-cover'
                           src={appointment.patientImage || assets.profile_pic}
                           alt={appointment.patientName}
                         />
 
-                        <div className='text-sm text-zinc-600'>
-                          <div className='flex flex-wrap items-center gap-2'>
-                            <p className='font-semibold text-neutral-800'>{appointment.patientName}</p>
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[appointment.status] || statusStyles.completed}`}>
+                        <div className='text-sm text-slate-600'>
+                          <div className='flex flex-wrap items-center gap-2.5'>
+                            <p className='font-display font-semibold text-slate-900'>{appointment.patientName}</p>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${statusClass(appointment.status)}`}>
                               {appointment.status}
                             </span>
                           </div>
-                          <p className='mt-1'>{formatDateTime(appointment.slotStart)} ({appointment.slotTime})</p>
-                          <p>Phone: {appointment.patientPhone || 'Not provided'}</p>
-                          <p>Fee: {currencySymbol} {appointment.fee}</p>
-                          {appointment.notes && <p className='mt-2 text-xs text-gray-500'>Notes: {appointment.notes}</p>}
+                          <p className='mt-1 text-slate-600'>{formatDateTime(appointment.slotStart)} ({appointment.slotTime})</p>
+                          <div className='mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500'>
+                            <p>Phone: {appointment.patientPhone || 'Not provided'}</p>
+                            <p>Fee: {currencySymbol}{appointment.fee}</p>
+                          </div>
+                          {appointment.notes && (
+                            <p className='mt-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-600'>
+                              Notes: {appointment.notes}
+                            </p>
+                          )}
                         </div>
 
                         <div className='flex flex-col justify-end gap-2'>
@@ -354,7 +412,7 @@ const DoctorDashboard = () => {
                                 type='button'
                                 onClick={() => handleAppointmentStatus(appointment.id, 'completed')}
                                 disabled={actionId === appointment.id}
-                                className='rounded-full bg-[#5f6FFF] px-5 py-2 text-xs text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+                                className='btn-primary rounded-xl px-4 py-2 text-xs'
                               >
                                 {actionId === appointment.id ? 'Updating...' : 'Mark completed'}
                               </button>
@@ -362,13 +420,13 @@ const DoctorDashboard = () => {
                                 type='button'
                                 onClick={() => handleAppointmentStatus(appointment.id, 'cancelled')}
                                 disabled={actionId === appointment.id}
-                                className='rounded-full border border-red-300 px-5 py-2 text-xs text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+                                className='rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-medium text-rose-600 transition-colors hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60'
                               >
                                 Cancel
                               </button>
                             </>
                           ) : (
-                            <p className='text-center text-xs text-gray-400'>No actions available</p>
+                            <p className='text-center text-xs text-slate-400'>No actions available</p>
                           )}
                           <ConsultationSummaryPanel appointmentId={appointment.id} status={appointment.status} />
                           <AskLabReportsPanel appointmentId={appointment.id} status={appointment.status} />
@@ -380,17 +438,17 @@ const DoctorDashboard = () => {
               </div>
             </section>
 
-            <section className='mt-10 rounded-xl border border-gray-100 bg-white p-6 shadow-sm'>
+            <section className='surface-card mt-10 p-6 sm:p-8'>
               <div className='flex flex-wrap items-center justify-between gap-3'>
                 <div>
-                  <h2 className='text-lg font-semibold text-neutral-800'>Practice profile</h2>
-                  <p className='mt-1 text-xs text-gray-500'>This information appears on your public doctor page.</p>
+                  <h2 className='font-display text-lg font-semibold text-slate-900'>Practice profile</h2>
+                  <p className='mt-1 text-xs text-slate-500'>This information appears on your public doctor page.</p>
                 </div>
                 {!isEditing && (
                   <button
                     type='button'
                     onClick={() => setIsEditing(true)}
-                    className='rounded-full border border-[#5f6FFF] px-6 py-2 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white'
+                    className='btn-secondary rounded-full border-indigo-200 px-5 py-2 text-xs text-brand hover:border-brand hover:bg-indigo-50/50 hover:text-brand'
                   >
                     Edit profile
                   </button>
@@ -398,31 +456,57 @@ const DoctorDashboard = () => {
               </div>
 
               {profileMessage && (
-                <p className='mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700' role='status'>
+                <p className='mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700' role='status'>
                   {profileMessage}
                 </p>
               )}
               {profileError && (
-                <p className='mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
+                <p className='mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700' role='alert'>
                   {profileError}
                 </p>
               )}
 
+              <div className='mt-6 flex items-center gap-4'>
+                <img
+                  className='h-20 w-20 rounded-2xl bg-indigo-50/70 object-cover'
+                  src={profile?.image || doctorProfile?.image || assets.profile_pic}
+                  alt={profile?.name || doctorProfile?.name || 'Doctor profile'}
+                />
+                <div>
+                  <p className='text-sm font-medium text-slate-800'>Profile photo</p>
+                  <p className='mt-0.5 text-xs text-slate-500'>JPEG, PNG, WebP or GIF up to 5 MB.</p>
+                  <label
+                    htmlFor='doctor-image'
+                    className='btn-secondary mt-2 inline-flex cursor-pointer rounded-full border-indigo-200 px-4 py-1.5 text-xs text-brand hover:border-brand hover:bg-indigo-50/50 hover:text-brand'
+                  >
+                    {imageSaving ? 'Uploading...' : 'Change photo'}
+                  </label>
+                  <input
+                    id='doctor-image'
+                    className='sr-only'
+                    type='file'
+                    accept='image/jpeg,image/png,image/webp,image/gif'
+                    onChange={handleImageChange}
+                    disabled={imageSaving}
+                  />
+                </div>
+              </div>
+
               <form className='mt-6' onSubmit={handleSaveProfile} noValidate>
                 <div className='grid gap-4 sm:grid-cols-2'>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Full name
                     <input
-                      className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                      className='input-field mt-1.5'
                       value={form.name}
                       onChange={(event) => setField('name', event.target.value)}
                       disabled={!isEditing}
                     />
                   </label>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Speciality
                     <select
-                      className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                      className='input-field mt-1.5'
                       value={form.speciality}
                       onChange={(event) => setField('speciality', event.target.value)}
                       disabled={!isEditing}
@@ -430,50 +514,50 @@ const DoctorDashboard = () => {
                       {SPECIALITIES.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                   </label>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Qualification
                     <input
-                      className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                      className='input-field mt-1.5'
                       value={form.degree}
                       onChange={(event) => setField('degree', event.target.value)}
                       disabled={!isEditing}
                     />
                   </label>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Experience
                     <input
-                      className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                      className='input-field mt-1.5'
                       value={form.experience}
                       onChange={(event) => setField('experience', event.target.value)}
                       disabled={!isEditing}
                     />
                   </label>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Consultation fee
                     <input
                       type='number'
                       min='1'
-                      className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                      className='input-field mt-1.5'
                       value={form.fee}
                       onChange={(event) => setField('fee', event.target.value)}
                       disabled={!isEditing}
                     />
                   </label>
-                  <label className='text-xs font-medium text-gray-600'>
+                  <label className='text-xs font-medium text-slate-600'>
                     Email (read only)
                     <input
-                      className='mt-1 w-full rounded border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500'
+                      className='input-field mt-1.5 bg-slate-50 text-slate-500'
                       value={profile?.email || user?.email || ''}
                       readOnly
                     />
                   </label>
                 </div>
 
-                <label className='mt-4 block text-xs font-medium text-gray-600'>
+                <label className='mt-4 block text-xs font-medium text-slate-600'>
                   About your practice
                   <textarea
                     rows={3}
-                    className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                    className='input-field mt-1.5'
                     value={form.about}
                     onChange={(event) => setField('about', event.target.value)}
                     disabled={!isEditing}
@@ -482,10 +566,10 @@ const DoctorDashboard = () => {
 
                 <div className='mt-4 grid gap-4 sm:grid-cols-2'>
                   {['line1', 'line2', 'city', 'state', 'pincode'].map((field) => (
-                    <label key={field} className='text-xs font-medium capitalize text-gray-600'>
+                    <label key={field} className='text-xs font-medium capitalize text-slate-600'>
                       {field === 'line1' ? 'Address line 1' : field === 'line2' ? 'Address line 2' : field}
                       <input
-                        className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF] disabled:bg-gray-50'
+                        className='input-field mt-1.5'
                         value={form.address[field] || ''}
                         onChange={(event) => setAddressField(field, event.target.value)}
                         disabled={!isEditing}
@@ -499,7 +583,7 @@ const DoctorDashboard = () => {
                     <button
                       type='submit'
                       disabled={saving}
-                      className='rounded-full bg-[#5f6FFF] px-8 py-2 text-sm text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+                      className='btn-primary rounded-full px-8 py-2.5'
                     >
                       {saving ? 'Saving...' : 'Save changes'}
                     </button>
@@ -507,7 +591,7 @@ const DoctorDashboard = () => {
                       type='button'
                       onClick={handleCancelEdit}
                       disabled={saving}
-                      className='rounded-full border border-gray-300 px-8 py-2 text-sm text-gray-600 transition-colors hover:border-gray-500 disabled:cursor-not-allowed disabled:opacity-60'
+                      className='btn-secondary rounded-full px-8 py-2.5'
                     >
                       Cancel
                     </button>

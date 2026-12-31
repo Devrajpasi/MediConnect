@@ -113,7 +113,7 @@ const BookingConfirmationCard = ({ confirmation, onComplete }) => {
   if (!id) return null
 
   return (
-    <div className='mt-2 rounded-xl border border-[#5f6FFF]/30 bg-white p-3 text-sm text-zinc-700'>
+    <div className='mt-2 rounded-xl border border-[brand]/30 bg-white p-3 text-sm text-zinc-700'>
       <p className='font-semibold text-neutral-800'>
         {isCancellation ? 'Confirm cancellation' : 'Confirm booking'}
       </p>
@@ -165,7 +165,7 @@ const BookingConfirmationCard = ({ confirmation, onComplete }) => {
             type='button'
             onClick={() => handleAction('confirm')}
             disabled={busy}
-            className='flex-1 rounded-full bg-[#5f6FFF] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+            className='flex-1 rounded-full bg-[brand] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[brand-hover] disabled:cursor-not-allowed disabled:opacity-60'
           >
             {pendingAction === 'confirm' ? 'Confirming...' : 'Confirm'}
           </button>

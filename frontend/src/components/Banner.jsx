@@ -1,30 +1,48 @@
 import React from 'react'
-import { assets } from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
+import { assets } from '../assets/assets'
 
 const Banner = () => {
-
-    const navigate=useNavigate()
+  const navigate = useNavigate()
 
   return (
-    < div className='flex bg-blue-600 rounded-lg px-6 sm:px-10 md:px-14 lg:px-12 my-20 and md:mx-10'>
-          {/* -------------Left Side----------- */}
-          <div className='flex-1 py-8 sm:py-10 md:py-16 '>
-            <div className='text-xl sm:text-2xl md:text-3xl lg:text-5xl font-semibold text-white'>
-                <p>Book Appointment</p>
-                <p className='mt-4'>With 100+ Trusted Doctors</p>
-            </div>
-            <button onClick={()=>{navigate('/login');scrollTo(0,0)}} className='bg-white text-sm sm:text-base text-gray-600 px-8 py-3 rounded-full mt-6 hover:scale-105 transition-all'>
-                Create Account
-            </button>
-          </div>
+    <section className='relative my-12 overflow-hidden rounded-3xl bg-slate-900 px-6 pt-10 text-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.3)] sm:px-10 md:px-14'>
+      <div
+        className='pointer-events-none absolute -left-20 -bottom-20 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl'
+        aria-hidden='true'
+      />
+      <div className='relative flex flex-col items-center gap-8 md:flex-row md:items-end'>
+        <div className='flex-1 pb-10 md:py-14'>
+          <p className='text-xs font-semibold uppercase tracking-wider text-indigo-300'>
+            Start in minutes
+          </p>
+          <h2 className='mt-2 font-display text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl'>
+            Book your consultation with 100+ trusted doctors
+          </h2>
+          <p className='mt-3 max-w-md text-sm leading-relaxed text-slate-300'>
+            Create your free patient account to manage appointments, receive reminders, and access consultation summaries.
+          </p>
+          <button
+            type='button'
+            onClick={() => {
+              navigate('/login')
+              window.scrollTo(0, 0)
+            }}
+            className='mt-6 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:bg-indigo-50'
+          >
+            Create account
+          </button>
+        </div>
 
-          {/* ---------Right Side-------------*/}
-          <div className='hidden md:block md:w-1/2 lg:w-[370px] relative'>
-            <img className='w-full absolute bottom-0 right-0 max-w-md'src={assets.appointment_img} alt="" />
-
-          </div>
-    </div>
+        <div className='hidden w-full justify-end md:flex md:w-[340px] lg:w-[380px]'>
+          <img
+            className='h-auto max-h-[320px] w-auto object-contain'
+            src={assets.appointment_img}
+            alt='Doctor ready for consultation'
+          />
+        </div>
+      </div>
+    </section>
   )
 }
 

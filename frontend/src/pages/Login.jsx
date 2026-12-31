@@ -15,8 +15,24 @@ const emptyForm = {
   line1: ''
 }
 
-const inputClass = 'w-full rounded border border-zinc-300 p-3 text-sm outline-none transition focus:border-[#5f6FFF]'
-const labelClass = 'mb-1 block text-xs font-medium text-zinc-600'
+const inputClass = 'input-field'
+const labelClass = 'mb-1.5 block text-xs font-medium text-slate-700'
+
+const roleDestinations = {
+  admin: ['/admin-dashboard'],
+  doctor: ['/doctor-dashboard'],
+  patient: ['/my-appointments']
+}
+
+const resolveDestination = (role, from) => {
+  const allowed = roleDestinations[role] || roleDestinations.patient
+  if (typeof from !== 'string') return allowed[0]
+
+  const pathname = from.split(/[?#]/)[0]
+  if (allowed.includes(pathname)) return from
+  if (role === 'patient' && /^\/appointment\/[^/]+\/?$/.test(pathname)) return from
+  return allowed[0]
+}
 
 const Field = ({ id, label, type = 'text', placeholder = '', value, onChange, error, children }) => (
   <div className='w-full'>
@@ -109,15 +125,13 @@ const Login = () => {
         data = await login({ email: form.email.trim(), password: form.password })
       }
 
-      if (data.user.role === 'doctor' && data.doctor?.verification?.status !== 'approved') {
-        setNotice('Your doctor profile is pending admin verification. You can continue to the home page while it is reviewed.')
+      const verification = data.doctor?.verification
+      if (data.user.role === 'doctor' && verification?.status !== 'approved') {
+        setNotice(verification?.status === 'rejected'
+          ? `Your doctor application was not approved${verification.notes ? `: ${verification.notes}` : ''}. Please contact support if you believe this is a mistake.`
+          : 'Your doctor profile is pending admin verification. You can continue to the home page while it is reviewed.')
       } else {
-        const defaultTarget = data.user.role === 'admin'
-          ? '/admin-dashboard'
-          : data.user.role === 'doctor'
-            ? '/doctor-dashboard'
-            : '/my-appointments'
-        navigate(location.state?.from || defaultTarget, { replace: true })
+        navigate(resolveDestination(data.user.role, location.state?.from), { replace: true })
       }
     } catch (error) {
       const fieldErrors = {}
@@ -139,26 +153,28 @@ const Login = () => {
   }
 
   return (
-    <form className='flex min-h-[80vh] items-center py-10' onSubmit={onSubmit} noValidate>
-      <div className='m-auto flex w-full max-w-md flex-col gap-4 rounded-xl border bg-white p-6 text-sm text-zinc-600 shadow-lg sm:p-8'>
+    <form className='flex min-h-[75vh] items-center py-10' onSubmit={onSubmit} noValidate>
+      <div className={`surface-card m-auto flex w-full flex-col gap-4 p-6 text-sm text-slate-600 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.08)] sm:p-8 ${mode === 'Sign Up' && role === 'doctor' ? 'max-w-lg' : 'max-w-md'}`}>
         <div>
-          <h1 className='text-2xl font-semibold text-zinc-800'>
+          <h1 className='font-display text-2xl font-semibold tracking-tight text-slate-900'>
             {mode === 'Sign Up' ? 'Create an account' : 'Welcome back'}
           </h1>
-          <p className='mt-1 text-xs text-zinc-500'>
+          <p className='mt-1 text-sm text-slate-500'>
             {mode === 'Sign Up' ? 'Register as a patient or a doctor.' : 'Log in to manage your consultations.'}
           </p>
         </div>
 
         {mode === 'Sign Up' && (
-          <div className='flex gap-2' role='group' aria-label='Account type'>
+          <div className='grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1' role='group' aria-label='Account type'>
             {['patient', 'doctor'].map((option) => (
               <button
                 type='button'
                 key={option}
                 onClick={() => { setRole(option); setErrors({}) }}
-                className={`flex-1 rounded-full border px-4 py-2 text-xs font-medium capitalize transition ${
-                  role === option ? 'border-[#5f6FFF] bg-[#5f6FFF] text-white' : 'border-zinc-300 text-zinc-600'
+                className={`rounded-lg py-2 text-xs font-semibold capitalize transition-all ${
+                  role === option
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {option}
@@ -175,7 +191,7 @@ const Login = () => {
         <Field id='password' label='Password' type='password' placeholder='At least 8 characters' value={form.password} onChange={changeField} error={errors.password} />
 
         {mode === 'Sign Up' && role === 'doctor' && (
-          <div className='grid gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4'>
+          <div className='grid gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4'>
             <Field id='speciality' label='Speciality' value={form.speciality} onChange={changeField} error={errors.speciality}>
               <select
                 id='speciality'
@@ -204,11 +220,11 @@ const Login = () => {
           </div>
         )}
 
-        {formError && <p className='rounded bg-red-50 p-3 text-xs text-red-700' role='alert'>{formError}</p>}
+        {formError && <p className='rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700' role='alert'>{formError}</p>}
         {notice && (
-          <div className='rounded bg-blue-50 p-3 text-xs text-blue-700' role='status'>
+          <div className='rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800' role='status'>
             <p>{notice}</p>
-            <button type='button' onClick={() => navigate('/')} className='mt-2 font-medium underline'>
+            <button type='button' onClick={() => navigate('/')} className='mt-2 font-semibold underline'>
               Continue to home
             </button>
           </div>
@@ -217,14 +233,14 @@ const Login = () => {
         <button
           type='submit'
           disabled={submitting}
-          className='w-full rounded-md bg-[#5f6FFF] py-3 text-base text-white transition hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+          className='btn-primary mt-1 w-full rounded-xl py-3'
         >
           {submitting ? 'Please wait...' : mode === 'Sign Up' ? 'Create account' : 'Log in'}
         </button>
 
-        <p className='text-center text-xs'>
+        <p className='text-center text-xs text-slate-500'>
           {mode === 'Sign Up' ? 'Already have an account?' : 'New to MediConnect?'}{' '}
-          <button type='button' onClick={switchMode} className='font-medium text-[#5f6FFF] underline'>
+          <button type='button' onClick={switchMode} className='font-semibold text-brand hover:underline'>
             {mode === 'Sign Up' ? 'Log in here' : 'Create an account'}
           </button>
         </p>

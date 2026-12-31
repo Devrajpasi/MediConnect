@@ -86,7 +86,7 @@ export const AskLabReportsPanel = ({ appointmentId, status }) => {
         aria-expanded={open}
         onClick={() => setOpen((previous) => !previous)}
         disabled={loading}
-        className='rounded-full border border-[#5f6FFF] px-4 py-2 text-xs font-medium text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
+        className='rounded-full border border-[brand] px-4 py-2 text-xs font-medium text-[brand] transition-colors hover:bg-[brand] hover:text-white disabled:cursor-not-allowed disabled:opacity-60'
       >
         {open ? 'Hide lab report questions' : "Ask about patient's reports"}
       </button>
@@ -119,7 +119,7 @@ export const AskLabReportsPanel = ({ appointmentId, status }) => {
               onChange={(event) => setQuestion(event.target.value)}
               disabled={loading}
               placeholder='e.g. What was the hemoglobin value and its reference range?'
-              className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#5f6FFF] disabled:bg-gray-100'
+              className='mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-[brand] disabled:bg-gray-100'
             />
             <p className='mt-1 text-[11px] text-gray-500'>
               {question.length}/{MAX_LAB_QUESTION_LENGTH} characters
@@ -127,7 +127,7 @@ export const AskLabReportsPanel = ({ appointmentId, status }) => {
             <button
               type='submit'
               disabled={loading || !question.trim()}
-              className='mt-2 rounded-full bg-[#5f6FFF] px-4 py-1.5 text-xs text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+              className='mt-2 rounded-full bg-[brand] px-4 py-1.5 text-xs text-white transition-colors hover:bg-[brand-hover] disabled:cursor-not-allowed disabled:opacity-60'
             >
               {loading ? 'Asking...' : 'Ask'}
             </button>

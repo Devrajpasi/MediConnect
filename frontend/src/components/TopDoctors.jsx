@@ -14,7 +14,7 @@ const TopDoctors = () => {
     setLoading(true)
     setError('')
     try {
-      const data = await getDoctors({ available: 'true', limit: 10 })
+      const data = await getDoctors({ available: 'true', limit: 8 })
       setDoctors(data.doctors || [])
     } catch (fetchError) {
       setError(fetchError.message || 'Could not load doctors')
@@ -28,34 +28,41 @@ const TopDoctors = () => {
   }, [loadDoctors])
 
   return (
-    <div className='my-16 flex flex-col items-center gap-4 text-gray-900 md:mx-10'>
-      <h1 className='text-3xl font-medium'>Top Doctors to Book</h1>
-      <p className='text-center text-sm sm:w-1/3'>
-        Browse our verified doctors who are currently accepting appointments.
-      </p>
+    <section className='py-12 sm:py-16'>
+      <div className='mx-auto flex max-w-xl flex-col items-center text-center'>
+        <p className='text-xs font-semibold uppercase tracking-wider text-brand'>Featured specialists</p>
+        <h2 className='mt-2 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl'>
+          Top doctors to book
+        </h2>
+        <p className='mt-2.5 text-sm leading-relaxed text-slate-500'>
+          Browse our verified doctors who are currently accepting appointments.
+        </p>
+      </div>
 
-      <div className='w-full px-3 sm:px-0'>
+      <div className='mt-8'>
         <DoctorGrid
           doctors={doctors}
           loading={loading}
           error={error}
           onRetry={loadDoctors}
-          limit={10}
+          limit={8}
           emptyMessage='No doctors are available right now. Please check back soon.'
         />
       </div>
 
-      <button
-        type='button'
-        onClick={() => {
-          navigate('/doctors')
-          window.scrollTo(0, 0)
-        }}
-        className='mt-6 rounded-full bg-blue-50 px-12 py-3 text-gray-700 transition-colors hover:bg-blue-100'
-      >
-        More
-      </button>
-    </div>
+      <div className='mt-10 flex justify-center'>
+        <button
+          type='button'
+          onClick={() => {
+            navigate('/doctors')
+            window.scrollTo(0, 0)
+          }}
+          className='btn-secondary rounded-full px-8 py-2.5'
+        >
+          View all doctors
+        </button>
+      </div>
+    </section>
   )
 }
 

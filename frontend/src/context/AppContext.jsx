@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- context and provider are intentionally co-located */
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
@@ -49,6 +49,8 @@ const readStored = (key, fallback = null) => {
     const value = localStorage.getItem(key)
     return value === null ? fallback : JSON.parse(value)
   } catch {
+    // Corrupt JSON must not be cached and replayed on every subsequent load.
+    localStorage.removeItem(key)
     return fallback
   }
 }
@@ -60,8 +62,10 @@ const AppContextProvider = (props) => {
   const [user, setUser] = useState(() => readStored('user'))
   const [doctorProfile, setDoctorProfile] = useState(() => readStored('doctor'))
   const [authLoading, setAuthLoading] = useState(() => Boolean(localStorage.getItem('token')))
+  const skipMeTokenRef = useRef(null)
 
   const clearSession = useCallback(() => {
+    skipMeTokenRef.current = null
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem('doctor')
@@ -71,7 +75,15 @@ const AppContextProvider = (props) => {
     setAuthLoading(false)
   }, [])
 
+  const applySession = useCallback((data) => {
+    setUser(data.user)
+    setDoctorProfile(data.doctor || null)
+    localStorage.setItem('user', JSON.stringify(data.user))
+    localStorage.setItem('doctor', JSON.stringify(data.doctor || null))
+  }, [])
+
   const persistSession = useCallback((data) => {
+    skipMeTokenRef.current = data.token
     localStorage.setItem('token', data.token)
     localStorage.setItem('user', JSON.stringify(data.user))
     localStorage.setItem('doctor', JSON.stringify(data.doctor || null))
@@ -81,28 +93,53 @@ const AppContextProvider = (props) => {
     setAuthLoading(false)
   }, [])
 
+  const refreshSession = useCallback(async () => {
+    if (!token) return null
+
+    skipMeTokenRef.current = null
+    try {
+      const data = await apiRequest('/api/auth/me', { token })
+      applySession(data)
+      return data
+    } catch (error) {
+      // Only an explicit authentication failure invalidates the session here.
+      if (error?.status === 401) clearSession()
+      throw error
+    }
+  }, [token, applySession, clearSession])
+
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      // A missing token invalidates any cached user/doctor data.
+      if (localStorage.getItem('user') || localStorage.getItem('doctor')) clearSession()
+      return undefined
+    }
 
     let active = true
+
+    if (skipMeTokenRef.current === token) {
+      // login/register already returned the same payload as /auth/me.
+      skipMeTokenRef.current = null
+      setAuthLoading(false)
+      return undefined
+    }
+
     setAuthLoading(true)
     apiRequest('/api/auth/me', { token })
       .then((data) => {
-        if (!active) return
-        setUser(data.user)
-        setDoctorProfile(data.doctor || null)
-        localStorage.setItem('user', JSON.stringify(data.user))
-        localStorage.setItem('doctor', JSON.stringify(data.doctor || null))
+        if (active) applySession(data)
       })
-      .catch(() => {
-        if (active) clearSession()
+      .catch((error) => {
+        if (!active) return
+        // Offline / 5xx failures keep the cached session instead of logging out.
+        if (error?.status === 401) clearSession()
       })
       .finally(() => {
         if (active) setAuthLoading(false)
       })
 
     return () => { active = false }
-  }, [token, clearSession])
+  }, [token, applySession, clearSession])
 
   const login = useCallback(async (credentials) => {
     const data = await apiRequest('/api/auth/login', { method: 'POST', body: credentials })
@@ -129,6 +166,13 @@ const AppContextProvider = (props) => {
     setUser(data.user)
     localStorage.setItem('user', JSON.stringify(data.user))
     return data
+  }, [token])
+
+  const uploadImage = useCallback(async (file) => {
+    const formData = new FormData()
+    formData.append('image', file)
+    const data = await apiRequest('/api/upload/image', { method: 'POST', body: formData, token })
+    return data.image
   }, [token])
 
   const getDoctors = useCallback((params = {}) => {
@@ -248,10 +292,6 @@ const AppContextProvider = (props) => {
     apiRequest(`/api/notifications${queryString(params)}`, { token })
   , [token])
 
-  const getUnreadCount = useCallback(() =>
-    apiRequest('/api/notifications/unread-count', { token })
-  , [token])
-
   const markNotificationRead = useCallback((id) =>
     apiRequest(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', token })
   , [token])
@@ -268,8 +308,10 @@ const AppContextProvider = (props) => {
     authLoading,
     login,
     register,
+    refreshSession,
     logout,
     updateProfile,
+    uploadImage,
     getDoctors,
     getDoctor,
     getSpecialities,
@@ -290,11 +332,10 @@ const AppContextProvider = (props) => {
     setAdminUserActive,
     getAdminAppointments,
     getNotifications,
-    getUnreadCount,
     markNotificationRead,
     markAllNotificationsRead,
     apiRequest
-  }), [token, user, doctorProfile, authLoading, login, register, logout, updateProfile, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus, getAdminOverview, getAdminDoctors, reviewAdminDoctor, getAdminUsers, setAdminUserActive, getAdminAppointments, getNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead])
+  }), [token, user, doctorProfile, authLoading, login, register, refreshSession, logout, updateProfile, uploadImage, getDoctors, getDoctor, getSpecialities, getBookedSlots, bookAppointment, getMyAppointments, cancelAppointment, getDoctorDashboard, updateDoctorProfile, updateDoctorAvailability, getDoctorAppointments, getDoctorStats, updateDoctorAppointmentStatus, getAdminOverview, getAdminDoctors, reviewAdminDoctor, getAdminUsers, setAdminUserActive, getAdminAppointments, getNotifications, markNotificationRead, markAllNotificationsRead])
 
   return (
     <AppContext.Provider value={value}>

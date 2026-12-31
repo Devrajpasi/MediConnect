@@ -42,10 +42,11 @@ const validateForm = (form) => {
 }
 
 const MyProfile = () => {
-  const { user, updateProfile } = useContext(AppContext)
+  const { user, updateProfile, uploadImage } = useContext(AppContext)
   const [form, setForm] = useState(() => toForm(user))
   const [isEdit, setIsEdit] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [imageSaving, setImageSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -103,81 +104,124 @@ const MyProfile = () => {
     setMessage('')
   }
 
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setImageSaving(true)
+    setError('')
+    setMessage('')
+
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+        throw new Error('Choose a JPEG, PNG, WebP or GIF image.')
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Choose an image smaller than 5 MB.')
+      }
+
+      const image = await uploadImage(file)
+      await updateProfile({ image })
+      setMessage('Profile photo updated.')
+    } catch (uploadError) {
+      setError(uploadError.message || 'Could not upload this photo.')
+    } finally {
+      event.target.value = ''
+      setImageSaving(false)
+    }
+  }
+
   return (
-    <div className='mx-auto max-w-2xl pb-10'>
-      <div className='flex flex-col gap-6 rounded-xl border border-gray-100 bg-white p-6 shadow-sm sm:flex-row sm:items-start'>
-        <img
-          className='h-36 w-36 shrink-0 rounded-lg bg-blue-50 object-cover'
-          src={user.image || assets.profile_pic}
-          alt={user.name}
-        />
+    <div className='mx-auto max-w-3xl py-6 sm:py-8'>
+      <div className='surface-card flex flex-col gap-6 p-6 sm:flex-row sm:items-center'>
+        <div className='flex shrink-0 flex-col items-center gap-2'>
+          <img
+            className='h-28 w-28 rounded-2xl bg-indigo-50/70 object-cover'
+            src={user.image || assets.profile_pic}
+            alt={user.name}
+          />
+          <label
+            htmlFor='profile-image'
+            className='cursor-pointer text-xs font-semibold text-brand hover:underline'
+          >
+            {imageSaving ? 'Uploading...' : 'Change photo'}
+          </label>
+          <input
+            id='profile-image'
+            className='sr-only'
+            type='file'
+            accept='image/jpeg,image/png,image/webp,image/gif'
+            onChange={handleImageChange}
+            disabled={imageSaving}
+          />
+        </div>
 
         <div className='flex-1'>
           {isEdit ? (
             <input
-              className='w-full rounded border border-gray-300 px-3 py-2 text-2xl font-medium outline-none focus:border-[#5f6FFF]'
+              className='input-field font-display text-xl font-semibold'
               type='text'
               value={form.name}
               onChange={(event) => setField('name', event.target.value)}
               aria-label='Full name'
             />
           ) : (
-            <h1 className='text-2xl font-medium text-neutral-800'>{user.name}</h1>
+            <h1 className='font-display text-2xl font-semibold tracking-tight text-slate-900'>{user.name}</h1>
           )}
-          <p className='mt-1 text-sm text-gray-500'>{user.email}</p>
-          <p className='mt-1 text-xs font-medium uppercase tracking-wide text-[#5f6FFF]'>
+          <p className='mt-1 text-sm text-slate-500'>{user.email}</p>
+          <span className='mt-2 inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand'>
             {user.role}
-          </p>
+          </span>
         </div>
       </div>
 
       {message && (
-        <p className='mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700' role='status'>
+        <p className='mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700' role='status'>
           {message}
         </p>
       )}
       {error && (
-        <p className='mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
+        <p className='mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700' role='alert'>
           {error}
         </p>
       )}
 
-      <section className='mt-6 rounded-xl border border-gray-100 bg-white p-6'>
-        <h2 className='text-sm font-medium uppercase tracking-wide text-neutral-500'>
+      <section className='surface-card mt-6 p-6'>
+        <h2 className='text-xs font-semibold uppercase tracking-wider text-slate-400'>
           Contact information
         </h2>
 
         <div className='mt-4 grid gap-4 sm:grid-cols-2'>
           <div>
-            <p className='text-sm font-medium text-neutral-700'>Phone</p>
+            <p className='text-xs font-medium text-slate-500'>Phone</p>
             {isEdit ? (
               <input
-                className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF]'
+                className='input-field mt-1.5'
                 type='tel'
                 value={form.phone}
                 onChange={(event) => setField('phone', event.target.value)}
                 placeholder='+1 555 123 4567'
               />
             ) : (
-              <p className='mt-1 text-sm text-blue-500'>{user.phone || 'Not provided'}</p>
+              <p className='mt-1 text-sm font-medium text-slate-900'>{user.phone || 'Not provided'}</p>
             )}
           </div>
 
           <div>
-            <p className='text-sm font-medium text-neutral-700'>Email</p>
-            <p className='mt-1 text-sm text-blue-500'>{user.email}</p>
-            <p className='mt-1 text-xs text-gray-400'>Email cannot be changed here.</p>
+            <p className='text-xs font-medium text-slate-500'>Email</p>
+            <p className='mt-1 text-sm font-medium text-slate-900'>{user.email}</p>
+            <p className='mt-0.5 text-xs text-slate-400'>Email cannot be changed here.</p>
           </div>
         </div>
 
-        <div className='mt-6'>
-          <p className='text-sm font-medium text-neutral-700'>Address</p>
+        <div className='mt-6 border-t border-slate-100 pt-5'>
+          <p className='text-xs font-medium text-slate-500'>Address</p>
           {isEdit ? (
             <div className='mt-2 grid gap-3 sm:grid-cols-2'>
               {Object.entries(form.address).map(([field, value]) => (
                 <input
                   key={field}
-                  className='w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF]'
+                  className='input-field'
                   type='text'
                   value={value ?? ''}
                   onChange={(event) => setAddressField(field, event.target.value)}
@@ -187,7 +231,7 @@ const MyProfile = () => {
               ))}
             </div>
           ) : (
-            <p className='mt-2 text-sm text-gray-600'>
+            <p className='mt-1.5 text-sm text-slate-700'>
               {[user.address?.line1, user.address?.line2, user.address?.city, user.address?.state, user.address?.pincode]
                 .filter(Boolean)
                 .join(', ') || 'Not provided'}
@@ -196,17 +240,17 @@ const MyProfile = () => {
         </div>
       </section>
 
-      <section className='mt-6 rounded-xl border border-gray-100 bg-white p-6'>
-        <h2 className='text-sm font-medium uppercase tracking-wide text-neutral-500'>
+      <section className='surface-card mt-6 p-6'>
+        <h2 className='text-xs font-semibold uppercase tracking-wider text-slate-400'>
           Basic information
         </h2>
 
         <div className='mt-4 grid gap-4 sm:grid-cols-2'>
           <div>
-            <p className='text-sm font-medium text-neutral-700'>Gender</p>
+            <p className='text-xs font-medium text-slate-500'>Gender</p>
             {isEdit ? (
               <select
-                className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF]'
+                className='input-field mt-1.5'
                 value={form.gender}
                 onChange={(event) => setField('gender', event.target.value)}
               >
@@ -216,21 +260,21 @@ const MyProfile = () => {
                 <option value='Other'>Other</option>
               </select>
             ) : (
-              <p className='mt-1 text-sm text-gray-600'>{user.gender || 'Not Selected'}</p>
+              <p className='mt-1 text-sm font-medium text-slate-900'>{user.gender || 'Not Selected'}</p>
             )}
           </div>
 
           <div>
-            <p className='text-sm font-medium text-neutral-700'>Date of birth</p>
+            <p className='text-xs font-medium text-slate-500'>Date of birth</p>
             {isEdit ? (
               <input
-                className='mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#5f6FFF]'
+                className='input-field mt-1.5'
                 type='date'
                 value={form.dob}
                 onChange={(event) => setField('dob', event.target.value)}
               />
             ) : (
-              <p className='mt-1 text-sm text-gray-600'>
+              <p className='mt-1 text-sm font-medium text-slate-900'>
                 {user.dob && user.dob !== 'Not Selected' ? user.dob : 'Not provided'}
               </p>
             )}
@@ -247,7 +291,7 @@ const MyProfile = () => {
               type='button'
               onClick={handleSave}
               disabled={saving}
-              className='rounded-full bg-[#5f6FFF] px-8 py-2 text-sm text-white transition-colors hover:bg-[#4f5fe0] disabled:cursor-not-allowed disabled:opacity-60'
+              className='btn-primary rounded-full px-8 py-2.5'
             >
               {saving ? 'Saving...' : 'Save changes'}
             </button>
@@ -255,7 +299,7 @@ const MyProfile = () => {
               type='button'
               onClick={handleCancel}
               disabled={saving}
-              className='rounded-full border border-gray-300 px-8 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-60'
+              className='btn-secondary rounded-full px-8 py-2.5'
             >
               Cancel
             </button>
@@ -264,7 +308,7 @@ const MyProfile = () => {
           <button
             type='button'
             onClick={() => setIsEdit(true)}
-            className='rounded-full border border-[#5f6FFF] px-8 py-2 text-sm text-[#5f6FFF] transition-colors hover:bg-[#5f6FFF] hover:text-white'
+            className='btn-secondary rounded-full border-indigo-200 px-8 py-2.5 text-brand hover:border-brand hover:bg-indigo-50/50 hover:text-brand'
           >
             Edit profile
           </button>
