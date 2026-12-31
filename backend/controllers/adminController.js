@@ -1,4 +1,9 @@
-const addDoctor = async (req, res) => {
+import bcrypt from 'bcrypt'
+import validator from 'validator'
+import { v2 as cloudinary } from 'cloudinary'
+import doctorModel from '../models/doctorModel.js'
+
+export const addDoctor = async (req, res) => {
   try {
     const {
       name, email, password, speciality,

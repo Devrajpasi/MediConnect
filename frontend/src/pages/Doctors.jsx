@@ -1,106 +1,202 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
+import DoctorGrid from '../components/DoctorGrid'
+import { SPECIALITIES } from '../utils/constants'
 
+const PAGE_SIZE = 12
 
 const Doctors = () => {
-
   const { speciality } = useParams()
-  const [filterDoc, setFilterDoct] = useState([])
+  const [specialities, setSpecialities] = useState(SPECIALITIES)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [doctors, setDoctors] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
+  const [total, setTotal] = useState(0)
   const [showFilter, setShowFilter] = useState(false)
+  const requestId = useRef(0)
   const navigate = useNavigate()
-  const { doctors } = useContext(AppContext)
-
-  const applyFilter = () => {
-    if (speciality) {
-      setFilterDoct(doctors.filter(doc => doc.speciality == speciality))
-    }
-    else {
-      setFilterDoct(doctors)
-    }
-  }
+  const { getDoctors, getSpecialities } = useContext(AppContext)
 
   useEffect(() => {
-    applyFilter()
-  }, [doctors, speciality])
+    getSpecialities()
+      .then((data) => {
+        if (data?.specialities?.length) setSpecialities(data.specialities)
+      })
+      .catch(() => {
+        // Keep the local list as a fallback when the specialities endpoint is unavailable.
+      })
+  }, [getSpecialities])
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const fetchDoctors = useCallback(async (requestedPage = 1, append = false) => {
+    const currentRequest = ++requestId.current
+    if (append) setLoadingMore(true)
+    else setLoading(true)
+    setError('')
+
+    try {
+      const data = await getDoctors({
+        speciality,
+        search: debouncedSearch,
+        page: requestedPage,
+        limit: PAGE_SIZE
+      })
+
+      if (currentRequest !== requestId.current) return
+
+      setDoctors((previous) => append ? [...previous, ...data.doctors] : data.doctors)
+      setPage(data.page)
+      setPages(data.pages)
+      setTotal(data.total)
+    } catch (fetchError) {
+      if (currentRequest === requestId.current) setError(fetchError.message || 'Could not load doctors')
+    } finally {
+      if (currentRequest === requestId.current) {
+        setLoading(false)
+        setLoadingMore(false)
+      }
+    }
+  }, [getDoctors, speciality, debouncedSearch])
+
+  useEffect(() => {
+    fetchDoctors(1, false)
+  }, [fetchDoctors])
+
+  const selectSpeciality = (item) => {
+    navigate(speciality === item ? '/doctors' : `/doctors/${encodeURIComponent(item)}`)
+    setShowFilter(false)
+    window.scrollTo(0, 0)
+  }
 
   return (
-
-    <div>
-      <p className='text-gray-600'>Browse throught the doctors specilist</p>
-      <div className='flex flex-col sm:flex-row items-start gap-5 mt-5'>
-        <button
-          className={`py-1 px-3 border rounded text-sm transition-all sm:hidden ${showFilter ? 'bg-amber-300 text-white' : ''}`}
-          onClick={() => setShowFilter(prev => !prev)}
-        >
-          Filters
-        </button>
-
-        <div className={`flex flex-col gap-3 text-sm text-gray-600 ${showFilter ? 'flex' : 'hidden sm:flex'}`}>
-
-          <p
-            onClick={() => speciality === 'General Physician' ? navigate('/doctors') : navigate('/doctors/General physician')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "General physician" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            General Physician
-          </p>
-          <p
-            onClick={() => speciality === 'Gynecologist' ? navigate('/doctors') : navigate('/doctors/Gynecologist')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "Gynecologist" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            Gynecologist
-          </p>
-          <p
-            onClick={() => speciality === 'Dermatologist' ? navigate('/doctors') : navigate('/doctors/Dermatologist')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "Dermatologist" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            Dermatologist
-          </p>
-          <p
-            onClick={() => speciality === 'Pediatricians' ? navigate('/doctors') : navigate('/doctors/Pediatricians')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "Pediatricians" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            Pediatricians
-          </p>
-          <p
-            onClick={() => speciality === 'Neurologist' ? navigate('/doctors') : navigate('/doctors/Neurologist')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "Neurologist" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            NeuroLogist
-          </p>
-          <p
-            onClick={() => speciality === 'Gastroenterologist' ? navigate('/doctors') : navigate('/doctors/Gastroenterologist')}
-            className={`w-[94vw] sm:w-auto pl-3 py-1.5 pr-16 border border-gray-300 rounded transition-all cursor-pointer ${speciality === "Gastroenterologist" ? "bg-indigo-100 text-black" : ""}`}
-          >
-            Gastroenterologist
-          </p>
-        </div>
-        <div className='w-full grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 gap-y-6'>
-          {
-            filterDoc.slice(0, 10).map((item, index) => (
-              <div onClick={() => navigate(`/appointment/${item._id}`)} className='border border-black-200 rounded-xl overflow-hidden cursor-pointer hover:translate-y-2.5 transitioin-all duration-500 ' key={index}>
-                <img className='bg-blue-50' src={item.image} alt="" />
-                <div className='p-4'>
-                  <div className='flex items-center gap-2 text-sm text-center text-green-500'>
-                    <p className='w-2 h-2 bg-green-400 rounded-full'></p>
-                    <p>Available</p>
-                  </div>
-                  <p className='text-gray-900 text-lg font-medium '>{item.name}</p>
-                  <p className='text-gray-600 text-sm'>{item.speciality}</p>
-                </div>
-
-              </div>
-
-            ))
-
-          }
-        </div>
-
+    <div className='py-6 sm:py-8'>
+      <div className='border-b border-slate-200/80 pb-6'>
+        <p className='text-xs font-semibold uppercase tracking-wider text-brand'>Directory</p>
+        <h1 className='mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl'>
+          {speciality ? `${speciality}s` : 'Find a specialist'}
+        </h1>
+        <p className='mt-1.5 text-sm text-slate-500'>
+          Browse verified doctors, filter by speciality, and book an available slot.
+        </p>
       </div>
 
-    </div>
+      <div className='mt-6 flex flex-col items-start gap-6 lg:flex-row'>
+        <div className='w-full lg:w-60 lg:shrink-0'>
+          <div className='flex items-center justify-between lg:hidden'>
+            <button
+              type='button'
+              className={`btn-secondary rounded-xl px-4 py-2 text-xs ${showFilter ? 'border-brand bg-indigo-50 text-brand' : ''}`}
+              onClick={() => setShowFilter((previous) => !previous)}
+              aria-expanded={showFilter}
+            >
+              <svg className='h-4 w-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'>
+                <path d='M4 6h16M7 12h10M10 18h4' />
+              </svg>
+              {showFilter ? 'Hide specialities' : 'Filter by speciality'}
+            </button>
+            {speciality && (
+              <button
+                type='button'
+                onClick={() => selectSpeciality(speciality)}
+                className='text-xs font-medium text-brand hover:underline'
+              >
+                Clear filter
+              </button>
+            )}
+          </div>
 
+          <aside className={`mt-3 flex-col gap-1.5 lg:mt-0 lg:flex ${showFilter ? 'flex' : 'hidden'}`}>
+            <p className='mb-1 hidden px-2 text-xs font-semibold uppercase tracking-wider text-slate-400 lg:block'>
+              Specialities
+            </p>
+            <button
+              type='button'
+              onClick={() => {
+                navigate('/doctors')
+                setShowFilter(false)
+                window.scrollTo(0, 0)
+              }}
+              className={`w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium transition-colors ${
+                !speciality
+                  ? 'bg-indigo-50 text-brand'
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+              }`}
+            >
+              All specialities
+            </button>
+            {specialities.map((item) => (
+              <button
+                type='button'
+                key={item}
+                onClick={() => selectSpeciality(item)}
+                className={`w-full rounded-xl px-3.5 py-2 text-left text-sm font-medium transition-colors ${
+                  speciality === item
+                    ? 'bg-indigo-50 text-brand'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </aside>
+        </div>
+
+        <div className='w-full flex-1'>
+          <div className='mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <label className='relative flex w-full max-w-md items-center'>
+              <span className='sr-only'>Search doctors</span>
+              <svg className='pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'>
+                <circle cx='11' cy='11' r='7' />
+                <path d='m20 20-3.5-3.5' />
+              </svg>
+              <input
+                type='search'
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder='Search by name, speciality or expertise...'
+                className='input-field pl-10'
+              />
+            </label>
+            {!loading && !error && (
+              <p className='text-xs font-medium text-slate-500' aria-live='polite'>
+                {total} {total === 1 ? 'doctor' : 'doctors'} found
+              </p>
+            )}
+          </div>
+
+          <DoctorGrid
+            doctors={doctors}
+            loading={loading}
+            error={error}
+            onRetry={() => fetchDoctors(1, false)}
+            emptyMessage='No doctors match your search. Try another term or clear the filters.'
+          />
+
+          {!loading && !error && doctors.length > 0 && page < pages && (
+            <div className='mt-8 flex justify-center'>
+              <button
+                type='button'
+                disabled={loadingMore}
+                onClick={() => fetchDoctors(page + 1, true)}
+                className='btn-secondary rounded-full px-8 py-2.5'
+              >
+                {loadingMore ? 'Loading more...' : 'Load more doctors'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 

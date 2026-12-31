@@ -1,49 +1,71 @@
 import React from 'react'
 import { assets } from '../assets/assets'
 
+const pillars = [
+  {
+    title: 'Efficiency',
+    description: 'Streamlined appointment scheduling that fits seamlessly into your daily routine.'
+  },
+  {
+    title: 'Convenience',
+    description: 'Direct access to a curated network of verified healthcare professionals.'
+  },
+  {
+    title: 'Personalization',
+    description: 'Tailored reminders, lab document organization, and clear consultation summaries.'
+  }
+]
+
 const About = () => {
   return (
-    <div>
-      <div className='text-center text-2xl pt-10 text-gray-500'>
-        <p>ABOUT <span className='text-gray-700 font-medium'>US</span></p>
+    <div className='py-8 sm:py-12'>
+      <div className='mx-auto max-w-2xl text-center'>
+        <p className='text-xs font-semibold uppercase tracking-wider text-brand'>About MediConnect</p>
+        <h1 className='mt-2 font-display text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl'>
+          Healthcare scheduling built around trust
+        </h1>
       </div>
 
-      <div className='my-10 flex flex-col md:flex-row gap-12'>
-        <img className='w-full md:max-w-[360px]' src={assets.about_image} alt="" />
-        <div className='flex flex-col justify-center gap-6 md:w-2/4 text-sm text-gray-600'>
+      <div className='surface-card mt-10 grid overflow-hidden md:grid-cols-[380px_1fr]'>
+        <img
+          className='h-72 w-full object-cover md:h-full'
+          src={assets.about_image}
+          alt='Doctor consulting a patient'
+        />
+        <div className='flex flex-col justify-center gap-5 p-6 text-sm leading-relaxed text-slate-600 sm:p-10'>
           <p>
-            Lorem ipsum, dolor sit amet consectetur adipisicing elit. Mollitia iure quia at qui dolor architecto, alias dignissimos reiciendis, delectus tempora consequuntur. Ratione inventore, quae voluptates dicta numquam similique, tempore, nam beatae odio tempora sapiente corrupti.
+            MediConnect brings patients and verified healthcare professionals together in one calm, reliable workspace. Search by speciality, review a doctor&apos;s credentials, and book a consultation at a time that works for you.
           </p>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Aspernatur placeat itaque amet voluptates nemo a alias asperiores, architecto provident quibusdam fuga, aliquam magni optio accusamus perferendis sit numquam iusto. Incidunt quidem, beatae earum commodi dolore ea corrupti neque ad ab!
+            Every doctor application is reviewed by our admin team before appearing in search. Once you book, your appointments, reminders, and consultation summaries stay organized in your account.
           </p>
-          <b className='text-gray-500'>Our Vision</b>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Corporis molestias ipsa inventore quisquam cum repellendus magnam veritatis temporibus. Pariatur recusandae nulla soluta accusantium impedit rerum adipisci obcaecati neque. Laboriosam, ad!
-          </p>
+          <div className='border-t border-slate-100 pt-4'>
+            <h2 className='font-display text-base font-semibold text-slate-900'>Our vision</h2>
+            <p className='mt-1.5'>
+              To make trusted medical guidance easier to reach, with transparent profiles and a booking experience that respects your time.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className='text-xl my-4'>
-        <p>WHY <span className='text-gray-700 font-semibold'>CHOOSE US</span></p>
-      </div>
-
-      <div className='flex flex-col md:flex-row mb-20'>
-        <div className='border px-10 md:px-16 py-8 sm:py-15 flex flex-col gap-5 text-[15px] hover:bg-amber-300 hover:text-white transition-all duration-300 text-gray-900 cursor-pointer'>
-          <b>Efficiency</b>
-          <p>Streamlined Appointment Scheduling that fits into your busy lifestyle.</p>
+      <section className='mt-14'>
+        <h2 className='font-display text-xl font-semibold tracking-tight text-slate-900'>
+          Why choose MediConnect
+        </h2>
+        <div className='mt-6 grid gap-5 md:grid-cols-3'>
+          {pillars.map((item) => (
+            <article key={item.title} className='surface-card-hover p-6 sm:p-7'>
+              <span className='inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-brand'>
+                <svg className='h-4 w-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                  <path d='M20 6 9 17l-5-5' />
+                </svg>
+              </span>
+              <h3 className='mt-4 font-display text-base font-semibold text-slate-900'>{item.title}</h3>
+              <p className='mt-2 text-sm leading-relaxed text-slate-600'>{item.description}</p>
+            </article>
+          ))}
         </div>
-
-        <div className='border px-10 md:px-16 py-8 sm:py-15 flex flex-col gap-5 text-[15px] hover:bg-amber-300 hover:text-white transition-all duration-300 text-gray-900 cursor-pointer'>
-          <b>Convenience</b>
-          <p>Access to a network of trusted healthcare professionals in your area.</p>
-        </div>
-
-        <div className='border px-10 md:px-16 py-8 sm:py-15 flex flex-col gap-5 text-[15px] hover:bg-amber-300 hover:text-white transition-all duration-300 text-gray-900 cursor-pointer'>
-          <b>Personalization</b>
-          <p>Tailored recommendations and reminders to help you stay on top of your health.</p>
-        </div>
-      </div>
+      </section>
     </div>
   )
 }

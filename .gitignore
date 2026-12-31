@@ -38,8 +38,7 @@ Thumbs.db
 # Debugging
 *.stackdump
 
-# Lock files (optional if using only one package manager)
-package-lock.json
+# Lock files - npm is the package manager for this project
 yarn.lock
 pnpm-lock.yaml
 

@@ -1,16 +1,27 @@
 import mongoose from 'mongoose'
-import "dotenv/config"
+import 'dotenv/config'
 
-const connectDB = async () => {
+const redactUri = (uri) => String(uri).replace(/\/\/[^@]+@/, '//***@')
+
+const connectDB = async (uri = process.env.MONGODB_URI) => {
+  if (!uri) {
+    throw new Error('MONGODB_URI is not configured')
+  }
+
+  if (!/^mongodb(?:\+srv)?:\/\//i.test(uri)) {
+    throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://')
+  }
+
+  mongoose.set('strictQuery', true)
+
   try {
-    mongoose.connection.on('connected', () => {
-      console.log('Database Connected')
-    })
-
-    await mongoose.connect(process.env.MONGODB_URI)
+    return await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 })
   } catch (error) {
-    console.error('Database connection failed:', error.message)
-    process.exit(1)
+    throw new Error(
+      `Could not connect to MongoDB at ${redactUri(uri)}: ${error.message}. ` +
+      'Check the hostname, credentials, IP allowlist and network access.',
+      { cause: error }
+    )
   }
 }
 
