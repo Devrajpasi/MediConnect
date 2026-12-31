@@ -18,6 +18,11 @@ const parseLimit = (value) => {
   return Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 50
 }
 
+const parsePage = (value) => {
+  const page = Number(value)
+  return Number.isInteger(page) && page > 0 ? page : 1
+}
+
 const serializeDoctor = (doctor) => ({
   id: doctor._id,
   userId: doctor.user,
@@ -129,11 +134,19 @@ export const listDoctors = asyncHandler(async (req, res) => {
     filter.$or = [{ name: pattern }, { email: pattern }, { speciality: pattern }]
   }
 
-  const doctors = await doctorModel
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .limit(parseLimit(req.query.limit))
-    .lean()
+  const page = parsePage(req.query.page)
+  const limit = parseLimit(req.query.limit)
+  const skip = (page - 1) * limit
+
+  const [doctors, total] = await Promise.all([
+    doctorModel
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    doctorModel.countDocuments(filter)
+  ])
 
   const counts = await Promise.all(
     VERIFICATION_STATUSES.map((status) => doctorModel.countDocuments({ 'verification.status': status }))
@@ -142,6 +155,9 @@ export const listDoctors = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     count: doctors.length,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
     counts: {
       all: counts.reduce((sum, value) => sum + value, 0),
       pending: counts[0],
@@ -207,16 +223,25 @@ export const listUsers = asyncHandler(async (req, res) => {
     filter.$or = [{ name: pattern }, { email: pattern }]
   }
 
-  const users = await userModel
-    .find(filter)
-    .select('name email role isActive image phone createdAt')
-    .sort({ createdAt: -1 })
-    .limit(parseLimit(req.query.limit))
-    .lean()
+  const page = parsePage(req.query.page)
+  const limit = parseLimit(req.query.limit)
+  const [users, total] = await Promise.all([
+    userModel
+      .find(filter)
+      .select('name email role isActive image phone createdAt')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    userModel.countDocuments(filter)
+  ])
 
   res.json({
     success: true,
     count: users.length,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
     users: users.map((user) => ({
       id: user._id,
       name: user.name,
@@ -267,17 +292,26 @@ export const listAppointments = asyncHandler(async (req, res) => {
     filter.status = req.query.status
   }
 
-  const appointments = await appointmentModel
-    .find(filter)
-    .populate({ path: 'patient', select: 'name email' })
-    .populate({ path: 'doctor', select: 'name email speciality' })
-    .sort({ slotStart: -1 })
-    .limit(parseLimit(req.query.limit))
-    .lean()
+  const page = parsePage(req.query.page)
+  const limit = parseLimit(req.query.limit)
+  const [appointments, total] = await Promise.all([
+    appointmentModel
+      .find(filter)
+      .populate({ path: 'patient', select: 'name email' })
+      .populate({ path: 'doctor', select: 'name email speciality' })
+      .sort({ slotStart: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    appointmentModel.countDocuments(filter)
+  ])
 
   res.json({
     success: true,
     count: appointments.length,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
     appointments: appointments.map(serializeAppointment)
   })
 })

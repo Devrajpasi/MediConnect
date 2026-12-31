@@ -168,6 +168,30 @@ describe('Admin verification and management API', () => {
     assert.equal(invalid.status, 400)
   })
 
+  it('paginates admin doctor lists instead of truncating at the limit', async () => {
+    await registerDoctor()
+    await registerDoctor({ email: 'page.two@example.com', name: 'Dr. Page Two' })
+    await registerDoctor({ email: 'page.three@example.com', name: 'Dr. Page Three' })
+
+    const firstPage = await request(app)
+      .get('/api/admin/doctors?page=1&limit=2')
+      .set('Authorization', `Bearer ${admin.token}`)
+    const secondPage = await request(app)
+      .get('/api/admin/doctors?page=2&limit=2')
+      .set('Authorization', `Bearer ${admin.token}`)
+
+    assert.equal(firstPage.status, 200)
+    assert.equal(firstPage.body.count, 2)
+    assert.equal(firstPage.body.total, 3)
+    assert.equal(firstPage.body.page, 1)
+    assert.equal(firstPage.body.pages, 2)
+
+    assert.equal(secondPage.status, 200)
+    assert.equal(secondPage.body.count, 1)
+    assert.equal(secondPage.body.page, 2)
+    assert.notEqual(secondPage.body.doctors[0].id, firstPage.body.doctors[0].id)
+  })
+
   it('approves or rejects applications with review metadata', async () => {
     const approved = await registerDoctor()
     const rejected = await registerDoctor({
