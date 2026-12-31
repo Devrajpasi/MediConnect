@@ -332,6 +332,7 @@ describe('Doctor lab-report query (Commit B, mocked provider and embeddings, no 
     assert.equal(responseA.body.found, true)
     assert.equal(responseA.body.citations.length, 1)
     assert.equal(responseA.body.citations[0].documentId, String(docA.document._id))
+    assert.equal(responseA.body.citations[0].filename, 'panel-a.pdf')
     assert.equal(responseA.body.citations[0].page, 1)
     assert.equal(responseA.body.citations[0].chunkId, String(docA.chunk._id))
     assert.match(responseA.body.answer, /13\.2 g\/dL/)
@@ -468,6 +469,7 @@ describe('Doctor lab-report query (Commit B, mocked provider and embeddings, no 
     assert.match(response.body.answer, /13\.20 g\/dL/)
     assert.equal(response.body.citations.length, 1)
     assert.equal(response.body.citations[0].chunkId, String(chunk._id))
+    assert.equal(response.body.citations[0].filename, 'panel-a.pdf')
 
     const audits = await aiAuditLogModel.find({ toolName: 'lab_document_ask' }).sort({ createdAt: 1 }).lean()
     assert.equal(audits[0].resultSummary.groundingFailed, false)

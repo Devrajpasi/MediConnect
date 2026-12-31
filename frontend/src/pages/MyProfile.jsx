@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { assets } from '../assets/assets'
 import { AppContext } from '../context/AppContext'
+import { LabReportsPanel } from '../ai/LabReportsPanel'
 
 const EMPTY_ADDRESS = { line1: '', line2: '', city: '', state: '', pincode: '' }
 
@@ -236,6 +237,8 @@ const MyProfile = () => {
           </div>
         </div>
       </section>
+
+      <LabReportsPanel />
 
       <div className='mt-8 flex flex-wrap gap-3'>
         {isEdit ? (

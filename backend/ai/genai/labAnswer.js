@@ -169,6 +169,7 @@ export const sanitizeLabAnswer = (data, retrievedChunks = []) => {
     seen.add(key)
     citations.push({
       documentId: chunk.documentId,
+      filename: chunk.filename,
       page: chunk.page,
       chunkId: chunk.chunkId
     })
